@@ -1,0 +1,128 @@
+Мебели на Андрей Какрински - Final Implementation Plan
+📋 Project Overview
+Modern Bulgarian furniture carpentry website for Андрей Какрински featuring product showcase, admin management, Viber integration, and marketing features.
+Tech Stack:
+Next.js 16 (App Router) + TypeScript
+Convex (Database + File Storage)
+Tailwind CSS v4 + shadcn/ui
+Simple Password Authentication (no Clerk)
+pnpm package manager
+🎨 Branding & Design
+Colors:
+Primary Blue: #003c70 (professional, trustworthy)
+Primary Green: #76ba68 (natural, craft)
+Typography:
+Montserrat (headings) + Inter (body) - Cyrillic support
+Language: 100% Bulgarian
+Logo:
+Already provided at /public/logo.png ✅
+Contact Info:
+📞 +359 87 656 6262
+📧 kakrinski@abv.bg
+📍 Нови Искър, България
+Admin:
+🔐 Password: andi123
+📦 13 Implementation Phases
+
+Phase 1: Database Setup (Convex)
+Products schema with 8 categories
+File storage for images
+Queries: getProducts, getFeaturedProducts, getProductById
+Mutations: create, update, delete, generateUploadUrl
+
+Phase 2: Simple Authentication
+Password-based login (no Clerk)
+Session management with cookies
+Middleware for admin route protection
+Login page at /admin/login
+
+Phase 3: shadcn/ui Components
+Install: card, badge, input, select, dialog, form, textarea, label, skeleton, separator, avatar
+Custom components:
+Navbar (sticky, responsive, mobile menu)
+Footer (contact info, copyright)
+Viber Floating Button (bottom-right, matches screenshot)
+
+Phase 4: Landing Page
+Hero section with CTA
+Featured products grid (6 products)
+4 Testimonials (hardcoded):
+Мария Димитрова (София) - Kitchen
+Георги Стоянов (Нови Искър) - Wardrobe
+Елена Иванова (Перник) - Children's room
+Петър Николов (София) - Living room
+Contact CTA section
+
+Phase 5: Products Page
+Instant search (as you type)
+Category filtering (8 categories)
+Pagination (12 per page)
+Product cards (image, title, category badge)
+Empty state with CTAs when no results
+
+Phase 6: Product Detail Page
+Image gallery with thumbnails
+Full-screen preview
+Description
+Contact CTA: "Заявете оферта"
+
+Phase 7: About Page
+Complete content provided:
+Hero: "За Андрей Какрински"
+Story section (craftsmanship philosophy)
+Why Choose Us (4 points)
+Process (4 steps)
+Contact CTA
+
+Phase 8: Admin Panel
+Login page (password only)
+Dashboard with products table
+Add/Edit product form
+Image uploader (drag & drop, max 10 images)
+Delete & toggle featured
+Logout button
+
+Phase 9: Styling & Polish
+CSS variables for blue/green theme
+Responsive design (mobile-first)
+Loading skeletons
+Error handling in Bulgarian
+Toast notifications
+
+Phase 10-13: Final Touches
+SEO metadata (Bulgarian)
+LocalBusiness schema
+Testing all features
+
+Performance optimization
+🗂️ File Structure (30+ files)
+src/├── app/│   ├── layout.tsx, page.tsx│   ├── products/[page.tsx, [id]/page.tsx]│   ├── about/page.tsx│   └── admin/[login, dashboard, products]├── components/│   ├── layout/ [Navbar, Footer, ViberButton]│   ├── home/ [Hero, FeaturedProducts, Testimonials]│   ├── products/ [ProductCard, Filters, Grid, Pagination]│   └── admin/ [ImageUploader, ProductForm, ProductsTable]└── lib/ [utils.ts, auth.ts, constants.ts]convex/├── schema.ts├── products.ts└── http.ts
+🔧 Dependencies
+pnpm add react-hook-form @hookform/resolverspnpm add js-cookie @types/js-cookiepnpm add sonner  # optional: toasts
+Removed: ❌ @clerk/nextjs (too complex for 1 admin)
+🌍 Environment Variables
+CONVEX_DEPLOYMENT=NEXT_PUBLIC_CONVEX_URL=ADMIN_PASSWORD=andi123NEXT_PUBLIC_VIBER_PHONE=+359876566262
+🎯 Key Features
+✅ Instant product search (no button needed)
+✅ Viber floating button (matching your screenshot)
+✅ Empty states with helpful CTAs
+✅ 8 furniture categories (кухни, спални, всекидневни, etc.)
+✅ Image gallery with full-screen preview
+✅ Admin image upload (drag & drop, 5MB max, 10 images)
+✅ Responsive (mobile-first)
+✅ 100% Bulgarian content & UI
+✅ SEO optimized with LocalBusiness schema
+✅ Testing Checklist (13 items)
+[ ] Products CRUD works
+[ ] Image upload/display functional
+[ ] Category filtering works
+[ ] Pagination works
+[ ] Instant search works
+[ ] Admin login works
+[ ] Viber button opens correctly
+[ ] Responsive on all devices
+[ ] All text in Bulgarian
+[ ] Empty states display correctly
+[ ] Navigation works
+[ ] SEO metadata present
+[ ] Images optimized
