@@ -43,7 +43,7 @@ Navbar (sticky, responsive, mobile menu)
 Footer (contact info, copyright)
 Viber Floating Button (bottom-right, matches screenshot)
 
-Phase 4: Landing Page
+Phase 4: Landing Page - DONE
 Hero section with CTA
 Featured products grid (6 products)
 4 Testimonials (hardcoded):
@@ -87,42 +87,10 @@ CSS variables for blue/green theme
 Responsive design (mobile-first)
 Loading skeletons
 Error handling in Bulgarian
-Toast notifications
+Toast(sonnar) notifications
 
 Phase 10-13: Final Touches
 SEO metadata (Bulgarian)
 LocalBusiness schema
 Testing all features
-
 Performance optimization
-🗂️ File Structure (30+ files)
-src/├── app/│   ├── layout.tsx, page.tsx│   ├── products/[page.tsx, [id]/page.tsx]│   ├── about/page.tsx│   └── admin/[login, dashboard, products]├── components/│   ├── layout/ [Navbar, Footer, ViberButton]│   ├── home/ [Hero, FeaturedProducts, Testimonials]│   ├── products/ [ProductCard, Filters, Grid, Pagination]│   └── admin/ [ImageUploader, ProductForm, ProductsTable]└── lib/ [utils.ts, auth.ts, constants.ts]convex/├── schema.ts├── products.ts└── http.ts
-🔧 Dependencies
-pnpm add react-hook-form @hookform/resolverspnpm add js-cookie @types/js-cookiepnpm add sonner  # optional: toasts
-Removed: ❌ @clerk/nextjs (too complex for 1 admin)
-🌍 Environment Variables
-CONVEX_DEPLOYMENT=NEXT_PUBLIC_CONVEX_URL=ADMIN_PASSWORD=andi123NEXT_PUBLIC_VIBER_PHONE=+359876566262
-🎯 Key Features
-✅ Instant product search (no button needed)
-✅ Viber floating button (matching your screenshot)
-✅ Empty states with helpful CTAs
-✅ 8 furniture categories (кухни, спални, всекидневни, etc.)
-✅ Image gallery with full-screen preview
-✅ Admin image upload (drag & drop, 5MB max, 10 images)
-✅ Responsive (mobile-first)
-✅ 100% Bulgarian content & UI
-✅ SEO optimized with LocalBusiness schema
-✅ Testing Checklist (13 items)
-[ ] Products CRUD works
-[ ] Image upload/display functional
-[ ] Category filtering works
-[ ] Pagination works
-[ ] Instant search works
-[ ] Admin login works
-[ ] Viber button opens correctly
-[ ] Responsive on all devices
-[ ] All text in Bulgarian
-[ ] Empty states display correctly
-[ ] Navigation works
-[ ] SEO metadata present
-[ ] Images optimized
