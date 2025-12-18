@@ -1,0 +1,40 @@
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+
+export function Hero() {
+  return (
+    <section className="relative h-[85vh] min-h-[600px] w-full flex items-center justify-center overflow-hidden">
+      {/* Background Image with Overlay */}
+      <div 
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-scale duration-[10000ms] ease-linear group-hover:scale-110"
+        style={{ 
+          backgroundImage: "url('https://images.unsplash.com/photo-1581428982868-e410dd047a90?q=80&w=2070&auto=format&fit=crop')",
+        }}
+      >
+        <div className="absolute inset-0 bg-black/50" />
+      </div>
+
+      <div className="container relative z-10 mx-auto px-4 sm:px-6 lg:px-8 text-center text-white">
+        <div className="max-w-3xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-1000 ease-out">
+          <h1 className="text-4xl md:text-6xl lg:text-7xl font-heading font-extrabold tracking-tight leading-tight">
+            Мебели по поръчка с качество <span className="text-brand-green">без компромис</span>
+          </h1>
+          
+          <p className="text-lg md:text-xl text-gray-200 max-w-2xl mx-auto font-sans leading-relaxed">
+            Повече от 25 години опит в дърводелството и изработката на уникални мебели за вашия дом в София и Нови Искър.
+          </p>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+            <Button size="lg" className="bg-brand-blue hover:bg-brand-blue/90 text-white min-w-[200px] h-14 text-lg font-bold" asChild>
+              <Link href="/products">Разгледайте каталога</Link>
+            </Button>
+            <Button size="lg" variant="outline" className="bg-white/10 hover:bg-white/20 border-white text-white min-w-[200px] h-14 text-lg font-bold backdrop-blur-sm" asChild>
+              <Link href="/about">За нас</Link>
+            </Button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+

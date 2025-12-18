@@ -24,19 +24,19 @@ Admin:
 🔐 Password: andi123
 📦 13 Implementation Phases
 
-Phase 1: Database Setup (Convex)
+Phase 1: Database Setup (Convex) - DONE
 Products schema with 8 categories
 File storage for images
 Queries: getProducts, getFeaturedProducts, getProductById
 Mutations: create, update, delete, generateUploadUrl
 
-Phase 2: Simple Authentication
+Phase 2: Simple Authentication - DONE
 Password-based login (no Clerk)
 Session management with cookies
 Middleware for admin route protection
 Login page at /admin/login
 
-Phase 3: shadcn/ui Components
+Phase 3: shadcn/ui Components - DONE
 Install: card, badge, input, select, dialog, form, textarea, label, skeleton, separator, avatar
 Custom components:
 Navbar (sticky, responsive, mobile menu)
