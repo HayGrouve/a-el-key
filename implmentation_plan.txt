@@ -60,13 +60,13 @@ Pagination (12 per page)
 Product cards (image, title, category badge)
 Empty state with CTAs when no results
 
-Phase 6: Product Detail Page
+Phase 6: Product Detail Page - DONE
 Image gallery with thumbnails
 Full-screen preview
 Description
 Contact CTA: "Заявете оферта"
 
-Phase 7: About Page
+Phase 7: About Page - DONE
 Complete content provided:
 Hero: "За Андрей Какрински"
 Story section (craftsmanship philosophy)
