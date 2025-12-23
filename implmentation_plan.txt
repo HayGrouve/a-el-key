@@ -53,7 +53,7 @@ Featured products grid (6 products)
 Петър Николов (София) - Living room
 Contact CTA section
 
-Phase 5: Products Page
+Phase 5: Products Page - DONE
 Instant search (as you type)
 Category filtering (8 categories)
 Pagination (12 per page)
