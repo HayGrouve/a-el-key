@@ -20,10 +20,10 @@ function ProductsContent() {
   const searchParams = useSearchParams();
 
   // Get state from URL
-  const search = searchParams.get("q") || "";
+  const search = searchParams.get("q") ?? "";
   const categoriesParam = searchParams.get("cat");
   const categories = categoriesParam ? categoriesParam.split(",") : [];
-  const page = parseInt(searchParams.get("p") || "1", 10);
+  const page = parseInt(searchParams.get("p") ?? "1", 10);
 
   // Fetch data
   const products = useQuery(api.products.getFiltered, {

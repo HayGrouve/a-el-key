@@ -38,7 +38,7 @@ export const get = query({
         products = await ctx.db
           .query("products")
           .withIndex("by_category", (q) =>
-            q.eq("category", args.categories![0]),
+            q.eq("category", args.categories![0] as string),
           )
           .collect();
       } else {
@@ -90,7 +90,7 @@ export const getPaginated = query({
         productQuery = ctx.db
           .query("products")
           .withIndex("by_category", (q) =>
-            q.eq("category", args.categories![0]),
+            q.eq("category", args.categories![0] as string),
           );
       } else {
         productQuery = ctx.db.query("products").order("desc");
@@ -156,7 +156,7 @@ export const count = query({
         products = await ctx.db
           .query("products")
           .withIndex("by_category", (q) =>
-            q.eq("category", args.categories![0]),
+            q.eq("category", args.categories![0] as string),
           )
           .collect();
       } else {
@@ -211,7 +211,7 @@ export const getFiltered = query({
         products = await ctx.db
           .query("products")
           .withIndex("by_category", (q) =>
-            q.eq("category", args.categories![0]),
+            q.eq("category", args.categories![0] as string),
           )
           .collect();
       } else {
@@ -237,7 +237,7 @@ export const getFiltered = query({
         ...product,
         imageUrl:
           product.images.length > 0
-            ? await ctx.storage.getUrl(product.images[0])
+            ? await ctx.storage.getUrl(product.images[0] as string)
             : undefined,
       })),
     );
@@ -327,7 +327,7 @@ export const getRelated = query({
         ...product,
         imageUrl:
           product.images.length > 0
-            ? await ctx.storage.getUrl(product.images[0])
+            ? await ctx.storage.getUrl(product.images[0] as string)
             : undefined,
       })),
     );

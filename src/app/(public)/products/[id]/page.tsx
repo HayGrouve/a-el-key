@@ -1,6 +1,6 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
 import { api } from "../../../../../convex/_generated/api";
-import { Id } from "../../../../../convex/_generated/dataModel";
+import type { Id } from "../../../../../convex/_generated/dataModel";
 import { ProductDetailClient } from "./ProductDetailClient";
 import { fetchQuery } from "convex/nextjs";
 
@@ -26,7 +26,7 @@ export async function generateMetadata({
   const description =
     product.description.slice(0, 160) +
     (product.description.length > 160 ? "..." : "");
-  const imageUrl = product.imageUrls[0] || "/logo.png";
+  const imageUrl = product.imageUrls[0] ?? "/logo.png";
 
   return {
     title,

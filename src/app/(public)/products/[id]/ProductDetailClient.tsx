@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, ChevronRight, Home, MessageCircle } from "lucide-react";
 import Link from "next/link";
-import { Id } from "../../../../../convex/_generated/dataModel";
+import type { Id } from "../../../../../convex/_generated/dataModel";
 import { useEffect } from "react";
 
 interface ProductDetailClientProps {
@@ -93,7 +93,7 @@ export function ProductDetailClient({ productId }: ProductDetailClientProps) {
         {/* Main Product Section */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
           <div className="animate-in fade-in slide-in-from-left-8 duration-700">
-            <ProductGallery images={product.imageUrls} name={product.name} />
+            <ProductGallery images={product.imageUrls.filter((url): url is string => url !== null)} name={product.name} />
           </div>
 
           <div className="flex flex-col space-y-8 animate-in fade-in slide-in-from-right-8 duration-700">
@@ -172,7 +172,7 @@ export function ProductDetailClient({ productId }: ProductDetailClientProps) {
                     id={p._id}
                     name={p.name}
                     category={p.category}
-                    imageUrl={p.imageUrl}
+                    imageUrl={p.imageUrl ?? undefined}
                   />
                 </div>
               ))}

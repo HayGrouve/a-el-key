@@ -20,7 +20,6 @@ export function ContactDialog({ productName, productId, children }: ContactDialo
   const viberMessage = encodeURIComponent(
     `Здравейте, интересувам се от продукта "${productName}" (ID: ${productId}). Може ли да ми дадете повече информация?`
   );
-  const viberUrl = `viber://chat?number=%2B359876566262&draft=${viberMessage}`;
   // Fallback for desktop or non-app users
   const viberWebUrl = `https://viber.click/359876566262?text=${viberMessage}`;
 
