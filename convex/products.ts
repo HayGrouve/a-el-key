@@ -8,46 +8,64 @@ export const get = query({
     search: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    let productQuery;
+    let products;
 
-    if (args.search) {
-      productQuery = ctx.db
+    if (args.search && args.search.trim() !== "") {
+      const searchTerm = args.search.trim().toLowerCase();
+
+      const nameResults = await ctx.db
         .query("products")
-        .withSearchIndex("search_name_description", (q) => {
-          const searchQ = q.search("name", args.search!);
-          return searchQ;
-        });
+        .withSearchIndex("search_name_description", (q) =>
+          q.search("name", searchTerm),
+        )
+        .collect();
+
+      const allProducts = await ctx.db.query("products").collect();
+      const idResults = allProducts.filter((p) => {
+        const fullId = p._id.toString().toLowerCase();
+        return fullId.endsWith(searchTerm) || fullId.includes(searchTerm);
+      });
+
+      const combined = [...nameResults];
+      idResults.forEach((p) => {
+        if (!combined.some((c) => c._id === p._id)) {
+          combined.push(p);
+        }
+      });
+      products = combined;
     } else if (args.categories && args.categories.length > 0) {
-      // Convex doesn't support multiple .eq() in one query easily with indexes for arrays
-      // We'll filter in memory or use multiple queries if needed, 
-      // but for now let's handle single category index or full scan for multiple
       if (args.categories.length === 1) {
-        productQuery = ctx.db
+        products = await ctx.db
           .query("products")
-          .withIndex("by_category", (q) => q.eq("category", args.categories![0]!));
+          .withIndex("by_category", (q) =>
+            q.eq("category", args.categories![0]),
+          )
+          .collect();
       } else {
-        productQuery = ctx.db.query("products");
+        products = await ctx.db.query("products").order("desc").collect();
       }
     } else {
-      productQuery = ctx.db.query("products").order("desc");
+      products = await ctx.db.query("products").order("desc").collect();
     }
 
-    const products = await productQuery.collect();
-
-    // Manual filtering for multi-select categories if not handled by index
-    let filteredProducts = products;
-    if (!args.search && args.categories && args.categories.length > 1) {
-      filteredProducts = products.filter((p) => args.categories!.includes(p.category));
+    let filtered = products;
+    if (
+      (!args.search || args.search.trim() === "") &&
+      args.categories &&
+      args.categories.length > 1
+    ) {
+      filtered = products.filter((p) => args.categories!.includes(p.category));
+    } else if (args.search && args.categories && args.categories.length > 0) {
+      filtered = products.filter((p) => args.categories!.includes(p.category));
     }
 
-    // Resolve image URLs
     return await Promise.all(
-      filteredProducts.map(async (product) => ({
+      filtered.map(async (product) => ({
         ...product,
         imageUrls: await Promise.all(
-          product.images.map((id) => ctx.storage.getUrl(id))
+          product.images.map((id) => ctx.storage.getUrl(id)),
         ),
-      }))
+      })),
     );
   },
 });
@@ -64,21 +82,16 @@ export const getPaginated = query({
     if (args.search) {
       productQuery = ctx.db
         .query("products")
-        .withSearchIndex("search_name_description", (q) => {
-          let searchQ = q.search("name", args.search!);
-          if (args.categories && args.categories.length > 0) {
-            // Search index filter field
-            // Note: search index filterFields only supports equality, 
-            // and we have multiple categories. Convex search index doesn't support "in" for filter fields yet.
-            // We'll filter after search or just search name.
-          }
-          return searchQ;
-        });
+        .withSearchIndex("search_name_description", (q) =>
+          q.search("name", args.search!),
+        );
     } else if (args.categories && args.categories.length > 0) {
       if (args.categories.length === 1) {
         productQuery = ctx.db
           .query("products")
-          .withIndex("by_category", (q) => q.eq("category", args.categories![0]!));
+          .withIndex("by_category", (q) =>
+            q.eq("category", args.categories![0]),
+          );
       } else {
         productQuery = ctx.db.query("products").order("desc");
       }
@@ -88,13 +101,8 @@ export const getPaginated = query({
 
     const result = await productQuery.paginate(args.paginationOpts);
 
-    // Filter results if multi-category wasn't handled by index
     let page = result.page;
     if (!args.search && args.categories && args.categories.length > 1) {
-      // Note: This messes up pagination count if we filter AFTER paginate.
-      // However, for small/medium datasets we can collect and filter.
-      // For truly large datasets we'd need a different schema (e.g. category as a field in a search index).
-      // Since we already have a search index, we can use it.
       page = page.filter((p) => args.categories!.includes(p.category));
     }
 
@@ -104,9 +112,9 @@ export const getPaginated = query({
         page.map(async (product) => ({
           ...product,
           imageUrls: await Promise.all(
-            product.images.map((id) => ctx.storage.getUrl(id))
+            product.images.map((id) => ctx.storage.getUrl(id)),
           ),
-        }))
+        })),
       ),
     };
   },
@@ -118,29 +126,51 @@ export const count = query({
     search: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    let productQuery;
-    if (args.search) {
-      productQuery = ctx.db
+    let products;
+
+    if (args.search && args.search.trim() !== "") {
+      const searchTerm = args.search.trim().toLowerCase();
+
+      const nameResults = await ctx.db
         .query("products")
-        .withSearchIndex("search_name_description", (q) => q.search("name", args.search!));
+        .withSearchIndex("search_name_description", (q) =>
+          q.search("name", searchTerm),
+        )
+        .collect();
+
+      const allProducts = await ctx.db.query("products").collect();
+      const idResults = allProducts.filter((p) => {
+        const fullId = p._id.toString().toLowerCase();
+        return fullId.endsWith(searchTerm) || fullId.includes(searchTerm);
+      });
+
+      const combined = [...nameResults];
+      idResults.forEach((p) => {
+        if (!combined.some((c) => c._id === p._id)) {
+          combined.push(p);
+        }
+      });
+      products = combined;
     } else if (args.categories && args.categories.length > 0) {
       if (args.categories.length === 1) {
-        productQuery = ctx.db
+        products = await ctx.db
           .query("products")
-          .withIndex("by_category", (q) => q.eq("category", args.categories![0]!));
+          .withIndex("by_category", (q) =>
+            q.eq("category", args.categories![0]),
+          )
+          .collect();
       } else {
-        productQuery = ctx.db.query("products");
+        products = await ctx.db.query("products").collect();
       }
     } else {
-      productQuery = ctx.db.query("products");
+      products = await ctx.db.query("products").collect();
     }
 
-    const products = await productQuery.collect();
-    
-    if (!args.search && args.categories && args.categories.length > 1) {
-      return products.filter((p) => args.categories!.includes(p.category)).length;
+    if (args.categories && args.categories.length > 0) {
+      return products.filter((p) => args.categories!.includes(p.category))
+        .length;
     }
-    
+
     return products.length;
   },
 });
@@ -151,35 +181,65 @@ export const getFiltered = query({
     search: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    let productQuery;
-    if (args.search) {
-      productQuery = ctx.db
+    let products;
+
+    if (args.search && args.search.trim() !== "") {
+      const searchTerm = args.search.trim().toLowerCase();
+
+      const nameResults = await ctx.db
         .query("products")
-        .withSearchIndex("search_name_description", (q) => q.search("name", args.search!));
+        .withSearchIndex("search_name_description", (q) =>
+          q.search("name", searchTerm),
+        )
+        .collect();
+
+      const allProducts = await ctx.db.query("products").collect();
+      const idResults = allProducts.filter((p) => {
+        const fullId = p._id.toString().toLowerCase();
+        return fullId.endsWith(searchTerm) || fullId.includes(searchTerm);
+      });
+
+      const combined = [...nameResults];
+      idResults.forEach((p) => {
+        if (!combined.some((c) => c._id === p._id)) {
+          combined.push(p);
+        }
+      });
+      products = combined;
     } else if (args.categories && args.categories.length > 0) {
       if (args.categories.length === 1) {
-        productQuery = ctx.db
+        products = await ctx.db
           .query("products")
-          .withIndex("by_category", (q) => q.eq("category", args.categories![0]!));
+          .withIndex("by_category", (q) =>
+            q.eq("category", args.categories![0]),
+          )
+          .collect();
       } else {
-        productQuery = ctx.db.query("products").order("desc");
+        products = await ctx.db.query("products").order("desc").collect();
       }
     } else {
-      productQuery = ctx.db.query("products").order("desc");
+      products = await ctx.db.query("products").order("desc").collect();
     }
 
-    const products = await productQuery.collect();
-
     let filtered = products;
-    if (!args.search && args.categories && args.categories.length > 1) {
+    if (
+      (!args.search || args.search.trim() === "") &&
+      args.categories &&
+      args.categories.length > 1
+    ) {
+      filtered = products.filter((p) => args.categories!.includes(p.category));
+    } else if (args.search && args.categories && args.categories.length > 0) {
       filtered = products.filter((p) => args.categories!.includes(p.category));
     }
 
     return await Promise.all(
       filtered.map(async (product) => ({
         ...product,
-        imageUrl: product.images.length > 0 ? await ctx.storage.getUrl(product.images[0]!) : undefined,
-      }))
+        imageUrl:
+          product.images.length > 0
+            ? await ctx.storage.getUrl(product.images[0])
+            : undefined,
+      })),
     );
   },
 });
@@ -197,7 +257,80 @@ export const getFeatured = query({
 export const getById = query({
   args: { id: v.id("products") },
   handler: async (ctx, args) => {
-    return await ctx.db.get(args.id);
+    const product = await ctx.db.get(args.id);
+    if (!product) return null;
+
+    return {
+      ...product,
+      imageUrls: await Promise.all(
+        product.images.map((id) => ctx.storage.getUrl(id)),
+      ),
+    };
+  },
+});
+
+export const getRelated = query({
+  args: {
+    category: v.string(),
+    currentProductId: v.id("products"),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const limit = args.limit ?? 4;
+
+    const related = await ctx.db
+      .query("products")
+      .withIndex("by_category", (q) => q.eq("category", args.category))
+      .collect();
+
+    const filteredRelated = related
+      .filter((p) => p._id !== args.currentProductId)
+      .slice(0, limit);
+
+    if (filteredRelated.length < limit) {
+      const featured = await ctx.db
+        .query("products")
+        .withIndex("by_featured", (q) => q.eq("isFeatured", true))
+        .collect();
+
+      const existingIds = new Set(filteredRelated.map((p) => p._id));
+      existingIds.add(args.currentProductId);
+
+      for (const p of featured) {
+        if (filteredRelated.length >= limit) break;
+        if (!existingIds.has(p._id)) {
+          filteredRelated.push(p);
+          existingIds.add(p._id);
+        }
+      }
+    }
+
+    if (filteredRelated.length < limit) {
+      const allProducts = await ctx.db
+        .query("products")
+        .order("desc")
+        .take(limit + 1);
+      const existingIds = new Set(filteredRelated.map((p) => p._id));
+      existingIds.add(args.currentProductId);
+
+      for (const p of allProducts) {
+        if (filteredRelated.length >= limit) break;
+        if (!existingIds.has(p._id)) {
+          filteredRelated.push(p);
+          existingIds.add(p._id);
+        }
+      }
+    }
+
+    return await Promise.all(
+      filteredRelated.map(async (product) => ({
+        ...product,
+        imageUrl:
+          product.images.length > 0
+            ? await ctx.storage.getUrl(product.images[0])
+            : undefined,
+      })),
+    );
   },
 });
 
@@ -239,7 +372,6 @@ export const remove = mutation({
     const product = await ctx.db.get(args.id);
     if (!product) return;
 
-    // Delete associated images from storage
     for (const imageId of product.images) {
       await ctx.storage.delete(imageId);
     }
@@ -255,3 +387,75 @@ export const generateUploadUrl = mutation({
   },
 });
 
+export const seed = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const mockProducts = [
+      {
+        name: "Модерна Кухня 'Антрацит'",
+        description:
+          "Луксозна кухня с механизми за плавно затваряне и вградени уреди. Изработена от висококачествен МДФ с матово покритие.",
+        category: "Кухни",
+        isFeatured: true,
+      },
+      {
+        name: "Гардероб с плъзгащи врати",
+        description:
+          "Просторен гардероб с огледални врати и вътрешно LED осветление. Перфектно решение за малки спални.",
+        category: "Гардероби",
+        isFeatured: false,
+      },
+      {
+        name: "Детско легло 'Облаче'",
+        description:
+          "Безопасно и удобно легло за Вашето дете, изработено от масивно дърво с екологични бои на водна основа.",
+        category: "Детски стаи",
+        isFeatured: true,
+      },
+      {
+        name: "Секция за всекидневна 'Минимализъм'",
+        description:
+          "Модерна ТВ секция с отворени рафтове и шкафове с 'push' отваряне. Минималистичен дизайн в бяло и дъб.",
+        category: "Всекидневни",
+        isFeatured: false,
+      },
+      {
+        name: "Офис бюро 'Прогрес'",
+        description:
+          "Ергономично бюро с голяма работна площ и вграден органайзер за кабели. Подходящо за домашния офис.",
+        category: "Офиси",
+        isFeatured: false,
+      },
+      {
+        name: "Антре 'Добре дошли'",
+        description:
+          "Компактно портманто с шкаф за обувки, закачалки и голямо огледало. Функционалност за всяко предверие.",
+        category: "Антрета",
+        isFeatured: true,
+      },
+      {
+        name: "Маса за хранене 'Рустик'",
+        description:
+          "Масивна маса от дъб, подходяща за 6-8 души. Ръчна изработка, подчертаваща естествената красота на дървото.",
+        category: "Други",
+        isFeatured: false,
+      },
+      {
+        name: "Спалня 'Елеганс'",
+        description:
+          "Тапицирана спалня с висока табла и подматрачна рамка с механизъм за съхранение. Комфорт и стил.",
+        category: "Спални",
+        isFeatured: true,
+      },
+    ];
+
+    for (const product of mockProducts) {
+      await ctx.db.insert("products", {
+        ...product,
+        images: [],
+        createdAt: Date.now(),
+      });
+    }
+    return "Successfully seeded 8 products!";
+  },
+});
