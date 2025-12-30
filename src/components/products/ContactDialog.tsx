@@ -51,7 +51,7 @@ export function ContactDialog({ productName, productId, children }: ContactDialo
           
           <Button
             asChild
-            className="h-14 bg-brand-green hover:bg-brand-green/90 text-white font-bold text-lg gap-3"
+            className="h-14 bg-brand-green hover:bg-brand-blue hover:bg-brand-blue/90 text-white font-bold text-lg gap-3 transition-colors cursor-pointer"
           >
             <a href={viberWebUrl} target="_blank" rel="noopener noreferrer">
               <MessageCircle className="size-6" />
