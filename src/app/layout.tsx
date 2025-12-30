@@ -25,7 +25,11 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="bg" className={`${montserrat.variable} ${inter.variable}`}>
+    <html
+      lang="bg"
+      className={`${montserrat.variable} ${inter.variable}`}
+      suppressHydrationWarning
+    >
       <body className="font-sans antialiased">
         <ConvexClientProvider>
           {children}

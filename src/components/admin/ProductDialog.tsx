@@ -1,0 +1,295 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import { FURNITURE_CATEGORIES } from "@/lib/constants";
+import { ImageUploader } from "./ImageUploader";
+import { toast } from "sonner";
+import { ConvexError } from "convex/values";
+import type { Doc, Id } from "../../../convex/_generated/dataModel";
+
+const formSchema = z.object({
+  name: z.string().min(2, "Името трябва да е поне 2 символа"),
+  description: z.string().min(10, "Описанието трябва да е поне 10 символа"),
+  category: z.string().min(1, "Моля, изберете категория"),
+  images: z.array(z.string()).min(1, "Моля, качете поне една снимка"),
+  isFeatured: z.boolean(),
+});
+
+interface ProductDialogProps {
+  product?: Doc<"products"> | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function ProductDialog({
+  product,
+  open,
+  onOpenChange,
+}: ProductDialogProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const createProduct = useMutation(api.products.create);
+  const updateProduct = useMutation(api.products.update);
+  const stats = useQuery(api.products.getStats);
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      name: "",
+      description: "",
+      category: "",
+      images: [],
+      isFeatured: false,
+    },
+  });
+
+  // Reset form when product changes or dialog opens/closes
+  useEffect(() => {
+    if (product) {
+      form.reset({
+        name: product.name,
+        description: product.description,
+        category: product.category,
+        images: product.images,
+        isFeatured: product.isFeatured,
+      });
+    } else {
+      form.reset({
+        name: "",
+        description: "",
+        category: "",
+        images: [],
+        isFeatured: false,
+      });
+    }
+  }, [product, open, form]);
+
+  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    // Client-side check for featured limit
+    if (values.isFeatured) {
+      const isCurrentlyFeatured = product?.isFeatured ?? false;
+      const featuredCount = stats?.featured ?? 0;
+
+      // If it wasn't featured before but now it is, and we're at the limit
+      if (!isCurrentlyFeatured && featuredCount >= 8) {
+        toast.error(
+          "Максималният брой препоръчани продукти е 8. Моля, премахнете някой от тях, преди да добавите нов.",
+        );
+        return;
+      }
+    }
+
+    setIsSubmitting(true);
+    try {
+      if (product) {
+        await updateProduct({
+          id: product._id,
+          ...values,
+          images: values.images as Id<"_storage">[],
+        });
+        toast.success("Продуктът беше обновен успешно.");
+      } else {
+        await createProduct({
+          ...values,
+          images: values.images as Id<"_storage">[],
+        });
+        toast.success("Продуктът беше създаден успешно.");
+      }
+      onOpenChange(false);
+      form.reset();
+    } catch (error) {
+      console.error("Submit error:", error);
+      let errorMessage = "Възникна грешка при запазването.";
+
+      if (
+        error instanceof ConvexError ||
+        (error &&
+          typeof error === "object" &&
+          "data" in error &&
+          typeof error.data === "string")
+      ) {
+        errorMessage = (error as { data: string }).data;
+      } else if (error instanceof Error) {
+        errorMessage = error.message;
+      }
+
+      toast.error(errorMessage);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] max-w-6xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>
+            {product ? "Редактиране на продукт" : "Добавяне на нов продукт"}
+          </DialogTitle>
+          <DialogDescription>
+            Попълнете информацията за продукта по-долу.
+          </DialogDescription>
+        </DialogHeader>
+
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div className="space-y-6">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Име на продукта</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="напр. Модерна кухня Антрацит"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="category"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Категория</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Изберете категория" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {FURNITURE_CATEGORIES.map((category) => (
+                            <SelectItem key={category} value={category}>
+                              {category}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Описание</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Детайлно описание на продукта..."
+                          className="min-h-[120px]"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="isFeatured"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                      <div className="space-y-0.5">
+                        <FormLabel className="text-base">
+                          Препоръчан продукт
+                        </FormLabel>
+                        <div className="text-sm text-muted-foreground">
+                          Ще се показва на началната страница.
+                        </div>
+                      </div>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="space-y-6">
+                <FormField
+                  control={form.control}
+                  name="images"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Снимки</FormLabel>
+                      <FormControl>
+                        <ImageUploader
+                          value={field.value as Id<"_storage">[]}
+                          onChange={field.onChange}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+                disabled={isSubmitting}
+              >
+                Отказ
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? "Запазване..." : "Запази"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+

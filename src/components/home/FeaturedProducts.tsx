@@ -7,27 +7,6 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const PLACEHOLDER_PRODUCTS = [
-  {
-    _id: "p1",
-    name: "Модерна Кухня по Поръчка",
-    category: "Кухни",
-    imageUrl: "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?q=80&w=2070&auto=format&fit=crop",
-  },
-  {
-    _id: "p2",
-    name: "Гардероб от Масивно Дърво",
-    category: "Гардероби",
-    imageUrl: "https://images.unsplash.com/photo-1595428774223-ef52624120d2?q=80&w=2070&auto=format&fit=crop",
-  },
-  {
-    _id: "p3",
-    name: "Детска Стая 'Мечта'",
-    category: "Детски стаи",
-    imageUrl: "https://images.unsplash.com/photo-1533090161767-e6ffed986c88?q=80&w=2070&auto=format&fit=crop",
-  },
-];
-
 export function FeaturedProducts() {
   const products = useQuery(api.products.getFeatured);
 
@@ -50,8 +29,10 @@ export function FeaturedProducts() {
     );
   }
 
-  // Use real products if available, otherwise use placeholders
-  const displayProducts = products.length > 0 ? products.slice(0, 6) : PLACEHOLDER_PRODUCTS;
+  // If no featured products found
+  if (products.length === 0) {
+    return null; // Or show a specific "No projects yet" message
+  }
 
   return (
     <section className="py-24 container mx-auto px-4 sm:px-6 lg:px-8">
@@ -70,24 +51,15 @@ export function FeaturedProducts() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
-        {displayProducts.map((product) => {
-          // In a real scenario, we would use convex to get a URL for product.images[0]
-          // For the placeholder or initial implementation, we'll try to find an imageUrl
-          const imageUrl = "imageUrl" in product 
-            ? product.imageUrl 
-            : undefined;
-
-          return (
-            <ProductCard
-              key={product._id}
-              id={product._id}
-              name={product.name}
-              category={product.category}
-              imageUrl={imageUrl}
-              isPlaceholder={products.length === 0}
-            />
-          );
-        })}
+        {products.slice(0, 6).map((product) => (
+          <ProductCard
+            key={product._id}
+            id={product._id}
+            name={product.name}
+            category={product.category}
+            imageUrl={product.imageUrl ?? undefined}
+          />
+        ))}
       </div>
     </section>
   );

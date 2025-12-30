@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { Maximize2, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface ProductGalleryProps {
@@ -14,120 +13,136 @@ interface ProductGalleryProps {
 
 export function ProductGallery({ images, name }: ProductGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [zoomStyle, setZoomStyle] = useState({});
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+
+  const minSwipeDistance = 50;
+
+  const nextImage = useCallback(() => {
+    setActiveIndex((prev) => (prev + 1) % images.length);
+  }, [images.length]);
+
+  const prevImage = useCallback(() => {
+    setActiveIndex((prev) => (prev - 1 + images.length) % images.length);
+  }, [images.length]);
+
+  // Keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") nextImage();
+      if (e.key === "ArrowLeft") prevImage();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [nextImage, prevImage]);
+
+  // Touch swipe support
+  const onTouchStart = (e: React.TouchEvent) => {
+    setTouchEnd(null);
+    setTouchStart(e.targetTouches[0]!.clientX);
+  };
+
+  const onTouchMove = (e: React.TouchEvent) => {
+    setTouchEnd(e.targetTouches[0]!.clientX);
+  };
+
+  const onTouchEnd = () => {
+    if (!touchStart || !touchEnd) return;
+    const distance = touchStart - touchEnd;
+    const isLeftSwipe = distance > minSwipeDistance;
+    const isRightSwipe = distance < -minSwipeDistance;
+
+    if (isLeftSwipe) nextImage();
+    if (isRightSwipe) prevImage();
+  };
 
   if (!images || images.length === 0) {
     return (
-      <div className="aspect-square bg-muted flex items-center justify-center rounded-2xl text-muted-foreground italic">
+      <div className="bg-muted text-muted-foreground flex aspect-square items-center justify-center rounded-2xl italic">
         Няма налични снимки
       </div>
     );
   }
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
-    const x = ((e.pageX - left - window.scrollX) / width) * 100;
-    const y = ((e.pageY - top - window.scrollY) / height) * 100;
-    setZoomStyle({
-      transformOrigin: `${x}% ${y}%`,
-      transform: "scale(2)",
-    });
-  };
-
-  const handleMouseLeave = () => {
-    setZoomStyle({
-      transformOrigin: "center",
-      transform: "scale(1)",
-    });
-  };
-
-  const nextImage = () => {
-    setActiveIndex((prev) => (prev + 1) % images.length);
-  };
-
-  const prevImage = () => {
-    setActiveIndex((prev) => (prev - 1 + images.length) % images.length);
-  };
-
   return (
     <div className="space-y-4">
       {/* Main Image Container */}
-      <div className="relative group aspect-square bg-muted rounded-2xl overflow-hidden border border-muted/50">
+      <div className="group bg-muted border-muted/50 relative aspect-square overflow-hidden rounded-2xl border shadow-sm transition-all hover:shadow-md">
         <div
-          className="relative h-full w-full cursor-zoom-in overflow-hidden"
-          onMouseMove={handleMouseMove}
-          onMouseLeave={handleMouseLeave}
+          className="relative h-full w-full overflow-hidden"
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
         >
-          <Image
-            src={images[activeIndex]!}
-            alt={`${name} - снимка ${activeIndex + 1}`}
-            fill
-            className="object-cover transition-transform duration-200 ease-out"
-            style={zoomStyle}
-            priority
-            sizes="(max-width: 768px) 100vw, 50vw"
-          />
+          {images.map((url, index) => (
+            <div
+              key={url}
+              className={cn(
+                "absolute inset-0 transition-opacity duration-500 ease-in-out",
+                activeIndex === index ? "z-10 opacity-100" : "z-0 opacity-0",
+              )}
+            >
+              <Image
+                src={url}
+                alt={`${name} - снимка ${index + 1}`}
+                fill
+                className="object-cover"
+                priority={
+                  index === activeIndex ||
+                  index === (activeIndex + 1) % images.length
+                }
+                sizes="(max-width: 768px) 100vw, 50vw"
+              />
+            </div>
+          ))}
+
+          {/* Image Counter Overlay */}
+          <div className="pointer-events-none absolute bottom-4 left-1/2 z-20 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-xs font-medium text-white opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
+            {activeIndex + 1} / {images.length}
+          </div>
         </div>
 
-        {/* Navigation Arrows */}
+        {/* Navigation Arrows (Visible only on hover or mobile) */}
         {images.length > 1 && (
           <>
             <Button
               variant="ghost"
               size="icon"
-              className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 backdrop-blur-md rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity"
-              onClick={prevImage}
+              className="absolute top-1/2 left-2 z-30 -translate-y-1/2 rounded-full bg-white/20 text-white opacity-0 backdrop-blur-md transition-opacity group-hover:opacity-100 hover:bg-white/40"
+              onClick={(e) => {
+                e.stopPropagation();
+                prevImage();
+              }}
             >
               <ChevronLeft className="size-6" />
             </Button>
             <Button
               variant="ghost"
               size="icon"
-              className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 backdrop-blur-md rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity"
-              onClick={nextImage}
+              className="absolute top-1/2 right-2 z-30 -translate-y-1/2 rounded-full bg-white/20 text-white opacity-0 backdrop-blur-md transition-opacity group-hover:opacity-100 hover:bg-white/40"
+              onClick={(e) => {
+                e.stopPropagation();
+                nextImage();
+              }}
             >
               <ChevronRight className="size-6" />
             </Button>
           </>
         )}
-
-        {/* Fullscreen Trigger */}
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="absolute top-4 right-4 bg-white/20 hover:bg-white/40 backdrop-blur-md rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity"
-            >
-              <Maximize2 className="size-5" />
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-[95vw] max-h-[95vh] p-0 overflow-hidden bg-transparent border-none shadow-none flex items-center justify-center">
-            <div className="relative w-full h-[90vh]">
-              <Image
-                src={images[activeIndex]!}
-                alt={name}
-                fill
-                className="object-contain"
-                sizes="100vw"
-              />
-            </div>
-          </DialogContent>
-        </Dialog>
       </div>
 
       {/* Thumbnails */}
       {images.length > 1 && (
-        <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+        <div className="scrollbar-hide flex gap-4 overflow-x-auto pb-2">
           {images.map((url, index) => (
             <button
-              key={url}
+              key={`thumb-${url}`}
               onClick={() => setActiveIndex(index)}
               className={cn(
-                "relative flex-shrink-0 w-24 aspect-square rounded-lg overflow-hidden border-2 transition-all",
+                "relative aspect-square w-24 shrink-0 overflow-hidden rounded-lg border-2 transition-all",
                 activeIndex === index
-                  ? "border-brand-blue ring-2 ring-brand-blue/20 scale-95"
-                  : "border-transparent hover:border-brand-blue/50"
+                  ? "border-brand-blue ring-brand-blue/20 scale-95 ring-2"
+                  : "hover:border-brand-blue/50 border-transparent",
               )}
             >
               <Image
@@ -144,4 +159,3 @@ export function ProductGallery({ images, name }: ProductGalleryProps) {
     </div>
   );
 }
-

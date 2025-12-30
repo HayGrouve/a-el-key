@@ -1,0 +1,222 @@
+"use client";
+
+import { useState, useCallback } from "react";
+import { useDropzone } from "react-dropzone";
+import imageCompression from "browser-image-compression";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import { Button } from "@/components/ui/button";
+import {
+  X,
+  ArrowLeft,
+  ArrowRight,
+  Upload,
+  Loader2,
+  Image as ImageIcon,
+} from "lucide-react";
+import { toast } from "sonner";
+import Image from "next/image";
+import type { Id } from "../../../convex/_generated/dataModel";
+
+interface ImageUploaderProps {
+  value: Id<"_storage">[];
+  onChange: (value: Id<"_storage">[]) => void;
+  maxImages?: number;
+}
+
+export function ImageUploader({
+  value,
+  onChange,
+  maxImages = 10,
+}: ImageUploaderProps) {
+  const [isUploading, setIsUploading] = useState(false);
+  const generateUploadUrl = useMutation(api.products.generateUploadUrl);
+
+  // Fetch URLs for current storage IDs to show thumbnails
+  const imageUrls = useQuery(api.products.getImageUrls, { storageIds: value });
+
+  const onDrop = useCallback(
+    async (acceptedFiles: File[]) => {
+      if (value.length + acceptedFiles.length > maxImages) {
+        toast.error(`Можете да качите максимум ${maxImages} снимки.`);
+        return;
+      }
+
+      setIsUploading(true);
+
+      try {
+        const uploadPromises = acceptedFiles.map(async (file) => {
+          // 1. Compression
+          const options = {
+            maxSizeMB: 1,
+            maxWidthOrHeight: 1920,
+            useWebWorker: true,
+          };
+          const compressedFile = await imageCompression(file, options);
+
+          // 2. Get upload URL
+          const uploadUrl = await generateUploadUrl();
+
+          // 3. Upload to Convex
+          const result = await fetch(uploadUrl, {
+            method: "POST",
+            headers: { "Content-Type": compressedFile.type },
+            body: compressedFile,
+          });
+
+          if (!result.ok) throw new Error("Upload failed");
+
+          const json = (await result.json()) as { storageId: string };
+          const storageId = json.storageId;
+          return storageId as Id<"_storage">;
+        });
+
+        const newStorageIds = await Promise.all(uploadPromises);
+        onChange([...value, ...newStorageIds]);
+        toast.success("Снимките са качени успешно.");
+      } catch (error) {
+        console.error("Upload error:", error);
+        toast.error("Възникна грешка при качването на снимките.");
+      } finally {
+        setIsUploading(false);
+      }
+    },
+    [value, onChange, maxImages, generateUploadUrl],
+  );
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop: (acceptedFiles) => {
+      void onDrop(acceptedFiles);
+    },
+    accept: {
+      "image/*": [".jpeg", ".jpg", ".png", ".webp"],
+    },
+    disabled: isUploading || value.length >= maxImages,
+  });
+
+  const removeImage = (index: number) => {
+    const newValue = [...value];
+    newValue.splice(index, 1);
+    onChange(newValue);
+  };
+
+  const moveImage = (index: number, direction: "left" | "right") => {
+    const newValue = [...value];
+    const newIndex = direction === "left" ? index - 1 : index + 1;
+
+    if (newIndex < 0 || newIndex >= newValue.length) return;
+
+    const currentItem = newValue[index];
+    const targetItem = newValue[newIndex];
+
+    if (currentItem !== undefined && targetItem !== undefined) {
+      newValue[index] = targetItem;
+      newValue[newIndex] = currentItem;
+      onChange(newValue);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div
+        {...getRootProps()}
+        className={`
+          border-muted-foreground/25 border-2 border-dashed rounded-lg p-8 transition-colors text-center cursor-pointer
+          ${isDragActive ? "border-primary bg-primary/5" : "hover:border-primary/50"}
+          ${isUploading || value.length >= maxImages ? "opacity-50 cursor-not-allowed" : ""}
+        `}
+      >
+        <input {...getInputProps()} />
+        <div className="flex flex-col items-center gap-2">
+          {isUploading ? (
+            <Loader2 className="h-10 w-10 animate-spin text-muted-foreground" />
+          ) : (
+            <Upload className="h-10 w-10 text-muted-foreground" />
+          )}
+          <div className="space-y-1">
+            <p className="text-sm font-medium">
+              {isDragActive
+                ? "Пуснете снимките тук"
+                : "Кликнете или плъзнете снимки тук"}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              JPG, PNG или WebP (макс. {maxImages} снимки)
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {value.length > 0 && (
+        <div className="grid grid-cols-1 gap-8">
+          {value.map((id, index) => (
+            <div
+              key={id}
+              className="group bg-muted relative aspect-[16/10] overflow-hidden rounded-xl border-2"
+            >
+              {imageUrls?.[index] ? (
+                <Image
+                  src={imageUrls[index]}
+                  alt={`Product image ${index + 1}`}
+                  fill
+                  className="object-cover"
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center">
+                  <ImageIcon className="text-muted-foreground h-6 w-6" />
+                </div>
+              )}
+
+              <div className="bg-black/40 absolute inset-0 flex items-center justify-center gap-2 opacity-0 transition-opacity group-hover:opacity-100">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    moveImage(index, "left");
+                  }}
+                  disabled={index === 0}
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeImage(index);
+                  }}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    moveImage(index, "right");
+                  }}
+                  disabled={index === value.length - 1}
+                >
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </div>
+
+              {index === 0 && (
+                <div className="bg-primary text-primary-foreground absolute left-1 top-1 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase">
+                  Основна
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+

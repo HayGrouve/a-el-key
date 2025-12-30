@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { v, ConvexError } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { paginationOptsValidator } from "convex/server";
 
@@ -175,6 +175,34 @@ export const count = query({
   },
 });
 
+export const getStats = query({
+  args: {},
+  handler: async (ctx) => {
+    const allProducts = await ctx.db.query("products").collect();
+    const featuredProducts = allProducts.filter((p) => p.isFeatured);
+    const lastProduct = await ctx.db
+      .query("products")
+      .order("desc")
+      .first();
+
+    let lastProductWithUrls = null;
+    if (lastProduct) {
+      lastProductWithUrls = {
+        ...lastProduct,
+        imageUrls: await Promise.all(
+          lastProduct.images.map((id) => ctx.storage.getUrl(id)),
+        ),
+      };
+    }
+
+    return {
+      total: allProducts.length,
+      featured: featuredProducts.length,
+      lastAdded: lastProductWithUrls,
+    };
+  },
+});
+
 export const getFiltered = query({
   args: {
     categories: v.optional(v.array(v.string())),
@@ -247,10 +275,20 @@ export const getFiltered = query({
 export const getFeatured = query({
   args: {},
   handler: async (ctx) => {
-    return await ctx.db
+    const products = await ctx.db
       .query("products")
       .withIndex("by_featured", (q) => q.eq("isFeatured", true))
       .collect();
+
+    return await Promise.all(
+      products.map(async (product) => ({
+        ...product,
+        imageUrl:
+          product.images.length > 0
+            ? await ctx.storage.getUrl(product.images[0] as string)
+            : undefined,
+      })),
+    );
   },
 });
 
@@ -334,6 +372,22 @@ export const getRelated = query({
   },
 });
 
+export const getImageUrl = query({
+  args: { storageId: v.id("_storage") },
+  handler: async (ctx, args) => {
+    return await ctx.storage.getUrl(args.storageId);
+  },
+});
+
+export const getImageUrls = query({
+  args: { storageIds: v.array(v.id("_storage")) },
+  handler: async (ctx, args) => {
+    return await Promise.all(
+      args.storageIds.map((id) => ctx.storage.getUrl(id)),
+    );
+  },
+});
+
 export const create = mutation({
   args: {
     name: v.string(),
@@ -343,6 +397,19 @@ export const create = mutation({
     isFeatured: v.boolean(),
   },
   handler: async (ctx, args) => {
+    if (args.isFeatured) {
+      const featuredCount = await ctx.db
+        .query("products")
+        .withIndex("by_featured", (q) => q.eq("isFeatured", true))
+        .collect();
+
+      if (featuredCount.length >= 8) {
+        throw new ConvexError(
+          "Максималният брой препоръчани продукти е 8. Моля, премахнете някой от тях, преди да добавите нов.",
+        );
+      }
+    }
+
     const id = await ctx.db.insert("products", {
       ...args,
       createdAt: Date.now(),
@@ -362,6 +429,23 @@ export const update = mutation({
   },
   handler: async (ctx, args) => {
     const { id, ...fields } = args;
+
+    if (fields.isFeatured === true) {
+      const currentProduct = await ctx.db.get(id);
+      if (currentProduct && !currentProduct.isFeatured) {
+        const featuredCount = await ctx.db
+          .query("products")
+          .withIndex("by_featured", (q) => q.eq("isFeatured", true))
+          .collect();
+
+        if (featuredCount.length >= 8) {
+          throw new ConvexError(
+            "Максималният брой препоръчани продукти е 8. Моля, премахнете някой от тях, преди да добавите нов.",
+          );
+        }
+      }
+    }
+
     await ctx.db.patch(id, fields);
   },
 });

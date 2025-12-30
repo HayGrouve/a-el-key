@@ -10,6 +10,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogTrigger,
 } from "@/components/ui/dialog";
 
@@ -79,6 +80,9 @@ export function Navbar() {
             <DialogContent className="sm:max-w-xs">
               <DialogHeader>
                 <DialogTitle className="text-left">Меню</DialogTitle>
+                <DialogDescription className="sr-only">
+                  Навигационно меню за мобилни устройства
+                </DialogDescription>
               </DialogHeader>
               <div className="flex flex-col gap-4 mt-8">
                 {NAV_LINKS.map((link) => (

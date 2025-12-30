@@ -12,6 +12,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogTrigger,
 } from "@/components/ui/dialog";
 
@@ -150,6 +151,9 @@ export function ProductSidebar({
               <DialogTitle className="text-left font-heading font-bold text-2xl text-brand-blue">
                 Филтри
               </DialogTitle>
+              <DialogDescription className="sr-only">
+                Изберете категория или потърсете продукт
+              </DialogDescription>
             </DialogHeader>
             <div className="space-y-8 mt-4">
               {searchSection}

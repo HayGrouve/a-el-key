@@ -74,7 +74,7 @@ Why Choose Us (4 points)
 Process (4 steps)
 Contact CTA
 
-Phase 8: Admin Panel
+Phase 8: Admin Panel - DONE
 Login page (password only)
 Dashboard with products table
 Add/Edit product form

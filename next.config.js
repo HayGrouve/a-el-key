@@ -12,6 +12,10 @@ const config = {
         protocol: "https",
         hostname: "images.unsplash.com",
       },
+      {
+        protocol: "https",
+        hostname: "courteous-echidna-442.convex.cloud",
+      },
     ],
   },
 };

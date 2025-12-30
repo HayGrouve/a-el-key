@@ -4,6 +4,7 @@ import { Phone, Mail, MessageCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -33,11 +34,12 @@ export function ContactDialog({ productName, productId, children }: ContactDialo
           <DialogTitle className="text-2xl font-heading font-bold text-brand-blue">
             Запитване за оферта
           </DialogTitle>
+          <DialogDescription className="text-muted-foreground text-center">
+            Изберете най-удобния за Вас начин за връзка с нас относно{" "}
+            <span className="text-foreground font-bold">{productName}</span>:
+          </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 mt-6">
-          <p className="text-muted-foreground text-center mb-4">
-            Изберете най-удобния за Вас начин за връзка с нас относно <span className="text-foreground font-bold">{productName}</span>:
-          </p>
           
           <Button
             asChild
