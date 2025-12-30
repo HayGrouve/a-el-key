@@ -1,99 +1,123 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Quote, Star, StarHalf } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const TESTIMONIALS = [
   {
     name: "Мария Димитрова",
     location: "гр. София",
     role: "Кухня по поръчка",
-    content: "Изключително доволна съм от новата си кухня! Андрей разбра точно какво искам и предложи страхотни идеи за оптимизация на пространството. Качеството на материалите и монтажа е безупречно.",
+    content:
+      "Изключително доволна съм от новата си кухня! Андрей разбра точно какво искам и предложи страхотни идеи за оптимизация на пространството. Качеството на материалите и монтажа е безупречно.",
     initials: "МД",
+    image: "/profile_images/mariq.jpg",
     rating: 5,
   },
   {
     name: "Георги Стоянов",
     location: "гр. Нови Искър",
     role: "Гардероби и антре",
-    content: "Търсихме майстор, който работи прецизно и в срок. Андрей надмина очакванията ни. Гардеробите са здрави, функционални и пасват перфектно. Препоръчвам с две ръце!",
+    content:
+      "Търсихме майстор, който работи прецизно и в срок. Андрей надмина очакванията ни. Гардеробите са здрави, функционални и пасват перфектно. Препоръчвам с две ръце!",
     initials: "ГС",
+    image: "/profile_images/georgi.jpg",
     rating: 5,
   },
   {
     name: "Елена Иванова",
     location: "гр. Перник",
     role: "Детска стая",
-    content: "Детската стая стана вълшебна! Много внимание беше отделено на безопасността и избора на цветове. Децата са влюбени в новото си легло на два етажа.",
+    content:
+      "Детската стая стана вълшебна! Много внимание беше отделено на безопасността и избора на цветове. Децата са влюбени в новото си легло на два етажа.",
     initials: "ЕИ",
+    image: "/profile_images/elena.jpg",
     rating: 4.5,
   },
   {
     name: "Петър Николов",
     location: "гр. София",
     role: "Обзавеждане за хол",
-    content: "Масивните мебели, които поръчахме за всекидневната, са истински шедьовър. Личи си майсторството и любовта към дървото. Благодаря за професионализма!",
+    content:
+      "Масивните мебели, които поръчахме за всекидневната, са истински шедьовър. Личи си майсторството и любовта към дървото. Благодаря за професионализма!",
     initials: "ПН",
+    image: "/profile_images/petur.jpg",
     rating: 5,
   },
 ];
 
 export function Testimonials() {
   return (
-    <section className="py-24 bg-muted/30">
+    <section className="bg-muted/30 py-24">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center space-y-4 mb-16">
-          <h2 className="text-3xl md:text-4xl font-heading font-bold text-brand-blue">
+        <div className="mb-16 space-y-4 text-center">
+          <h2 className="font-heading text-brand-blue text-3xl font-bold md:text-4xl">
             Какво казват нашите клиенти
           </h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+          <p className="text-muted-foreground mx-auto max-w-2xl text-lg">
             Вашето удовлетворение е нашата най-голяма награда.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-300">
+        <div className="animate-in fade-in slide-in-from-bottom-8 grid grid-cols-1 gap-6 delay-300 duration-1000 md:grid-cols-2 lg:grid-cols-4">
           {TESTIMONIALS.map((t, i) => (
-            <Card key={i} className="border-none shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col h-full">
+            <Card
+              key={i}
+              className="flex h-full flex-col border-none shadow-sm transition-shadow duration-300 hover:shadow-md"
+            >
               <CardHeader className="pb-2">
-                <div className="flex gap-0.5 mb-2">
+                <div className="mb-2 flex gap-0.5">
                   {Array.from({ length: 5 }).map((_, index) => {
                     const starValue = index + 1;
                     if (t.rating >= starValue) {
                       return (
                         <Star
                           key={index}
-                          className="size-4 fill-brand-green text-brand-green"
+                          className="fill-brand-green text-brand-green size-4"
                         />
                       );
                     } else if (t.rating >= starValue - 0.5) {
                       return (
                         <div key={index} className="relative size-4">
-                          <Star className="absolute inset-0 size-4 text-brand-green" />
-                          <StarHalf className="absolute inset-0 size-4 fill-brand-green text-brand-green" />
+                          <Star className="text-brand-green absolute inset-0 size-4" />
+                          <StarHalf className="fill-brand-green text-brand-green absolute inset-0 size-4" />
                         </div>
                       );
                     } else {
                       return (
                         <Star
                           key={index}
-                          className="size-4 text-muted-foreground"
+                          className="text-muted-foreground size-4"
                         />
                       );
                     }
                   })}
                 </div>
-                <Quote className="size-8 text-brand-blue/20 mb-2" />
+                <Quote className="text-brand-blue/20 mb-2 size-8" />
               </CardHeader>
-              <CardContent className="space-y-6 flex-grow flex flex-col">
-                <p className="text-sm font-sans italic text-muted-foreground leading-relaxed flex-grow">
+              <CardContent className="flex grow flex-col space-y-6">
+                <p className="text-muted-foreground grow font-sans text-sm leading-relaxed italic">
                   &quot;{t.content}&quot;
                 </p>
-                <div className="flex items-center gap-3 pt-4 border-t border-muted">
-                  <Avatar className="size-10 bg-brand-blue text-white font-bold">
-                    <AvatarFallback>{t.initials}</AvatarFallback>
+                <div className="border-muted flex items-center gap-3 border-t pt-4">
+                  <Avatar className="border-muted size-10 border">
+                    {t.image && (
+                      <AvatarImage
+                        src={t.image}
+                        alt={t.name}
+                        className="object-cover"
+                      />
+                    )}
+                    <AvatarFallback className="bg-brand-blue font-bold text-white">
+                      {t.initials}
+                    </AvatarFallback>
                   </Avatar>
                   <div className="flex flex-col">
-                    <span className="text-sm font-bold text-foreground">{t.name}</span>
-                    <span className="text-xs text-muted-foreground">{t.location}</span>
+                    <span className="text-foreground text-sm font-bold">
+                      {t.name}
+                    </span>
+                    <span className="text-muted-foreground text-xs">
+                      {t.location}
+                    </span>
                   </div>
                 </div>
               </CardContent>
@@ -104,4 +128,3 @@ export function Testimonials() {
     </section>
   );
 }
-
