@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import {
   Dialog,
@@ -38,6 +37,9 @@ import { ImageUploader } from "./ImageUploader";
 import { toast } from "sonner";
 import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
+import { Sparkles, Loader2 } from "lucide-react";
+import { generateProductInfoAction } from "@/app/admin/dashboard/actions";
 
 const formSchema = z.object({
   name: z.string().min(2, "Името трябва да е поне 2 символа"),
@@ -59,6 +61,7 @@ export function ProductDialog({
   onOpenChange,
 }: ProductDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const createProduct = useMutation(api.products.create);
   const updateProduct = useMutation(api.products.update);
   const stats = useQuery(api.products.getStats);
@@ -73,6 +76,8 @@ export function ProductDialog({
       isFeatured: false,
     },
   });
+
+  const images = form.watch("images");
 
   // Reset form when product changes or dialog opens/closes
   useEffect(() => {
@@ -150,9 +155,36 @@ export function ProductDialog({
     }
   };
 
+  const handleGenerateAI = async () => {
+    if (!images || images.length === 0) {
+      toast.error("Моля, качете поне една снимка първо.");
+      return;
+    }
+
+    setIsGeneratingAI(true);
+    try {
+      const result = await generateProductInfoAction(images[0]);
+
+      if (result) {
+        form.setValue("name", result.name);
+        form.setValue("description", result.description);
+        form.setValue("category", result.category);
+      }
+
+      toast.success("AI детайлите са попълнени!");
+    } catch (error) {
+      console.error("AI Generation error:", error);
+      toast.error(
+        "Неуспешно генериране с AI. Проверете връзката или API ключа.",
+      );
+    } finally {
+      setIsGeneratingAI(false);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-6xl overflow-y-auto">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>
             {product ? "Редактиране на продукт" : "Добавяне на нов продукт"}
@@ -238,7 +270,7 @@ export function ProductDialog({
                         <FormLabel className="text-base">
                           Препоръчан продукт
                         </FormLabel>
-                        <div className="text-sm text-muted-foreground">
+                        <div className="text-muted-foreground text-sm">
                           Ще се показва на началната страница.
                         </div>
                       </div>
@@ -270,6 +302,25 @@ export function ProductDialog({
                     </FormItem>
                   )}
                 />
+
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="bg-brand-blue/5 hover:bg-brand-blue/10 text-brand-blue border-brand-blue/30 h-12 w-full border-2 border-dashed font-bold"
+                  disabled={isGeneratingAI || !images || images.length === 0}
+                  onClick={handleGenerateAI}
+                >
+                  {isGeneratingAI ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Генериране...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="mr-2 h-4 w-4" />✨ Генерирай с AI
+                    </>
+                  )}
+                </Button>
               </div>
             </div>
 
@@ -292,4 +343,3 @@ export function ProductDialog({
     </Dialog>
   );
 }
-

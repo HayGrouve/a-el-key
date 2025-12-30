@@ -8,7 +8,7 @@ import ErrorBoundary from "@/components/layout/ErrorBoundary";
 import { BASE_URL } from "@/lib/constants";
 
 export const metadata: Metadata = {
-// ... existing metadata ...
+  // ... existing metadata ...
   metadataBase: new URL(BASE_URL),
   title: {
     default: "Мебели на Андрей Какрински | София и Нови Искър",
@@ -134,7 +134,7 @@ export default function RootLayout({
       style={{ colorScheme: "light" }}
       suppressHydrationWarning
     >
-      <body className="font-sans antialiased bg-white text-slate-900">
+      <body className="bg-white font-sans text-slate-900 antialiased">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

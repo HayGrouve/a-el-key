@@ -16,5 +16,9 @@ export default defineSchema({
       searchField: "name",
       filterFields: ["category", "description"],
     }),
+  ai_usage: defineTable({
+    timestamp: v.number(),
+    userEmail: v.string(),
+  }).index("by_timestamp", ["timestamp"]),
 });
 

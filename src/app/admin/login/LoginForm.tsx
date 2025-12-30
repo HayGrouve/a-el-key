@@ -23,7 +23,9 @@ export function LoginForm() {
 
   useEffect(() => {
     if (error === "true") {
-      toast.error("Грешна парола. Моля, опитайте отново.");
+      toast.error("Грешна парола. Моля, опитайте отново.", {
+        id: "login-error",
+      });
     }
   }, [error]);
 
