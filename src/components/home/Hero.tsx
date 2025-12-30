@@ -1,15 +1,18 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 
 export function Hero() {
   return (
     <section className="relative h-[85vh] min-h-[600px] w-full flex items-center justify-center overflow-hidden bg-black">
       {/* Background Image with Overlay */}
-      <div 
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-60"
-        style={{ 
-          backgroundImage: "url('https://images.unsplash.com/photo-1581428982868-e410dd047a90?q=80&w=2070&auto=format&fit=crop')",
-        }}
+      <Image
+        src="https://images.unsplash.com/photo-1581428982868-e410dd047a90?q=80&w=2070&auto=format&fit=crop"
+        alt="Мебели Андрей Какрински - Интериор"
+        fill
+        priority
+        className="object-cover opacity-60"
+        sizes="100vw"
       />
 
       <div className="container relative z-10 mx-auto px-4 sm:px-6 lg:px-8 text-center text-white">

@@ -18,11 +18,11 @@ export async function generateMetadata({
 
   if (!product) {
     return {
-      title: "Продуктът не е намерен | Андрей Какрински",
+      title: "Продуктът не е намерен",
     };
   }
 
-  const title = `${product.name} | Мебели на Андрей Какрински`;
+  const title = product.name;
   const description =
     product.description.slice(0, 160) +
     (product.description.length > 160 ? "..." : "");
@@ -32,7 +32,7 @@ export async function generateMetadata({
     title,
     description,
     openGraph: {
-      title,
+      title: `${title} | Андрей Какрински`,
       description,
       images: [{ url: imageUrl }],
       type: "website",

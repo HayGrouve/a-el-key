@@ -100,9 +100,19 @@ export function Footer() {
         </div>
 
         <div className="border-t mt-12 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-muted-foreground">
-            © {currentYear} Мебели Андрей Какрински. Всички права запазени.
-          </p>
+          <div className="flex flex-col md:flex-row items-center gap-4 md:gap-8">
+            <p className="text-xs text-muted-foreground">
+              © {currentYear} Мебели Андрей Какрински. Всички права запазени.
+            </p>
+            <nav className="flex items-center gap-4">
+              <Link href="/privacy" className="text-xs text-muted-foreground hover:text-brand-blue underline-offset-4 hover:underline">
+                Политика за поверителност
+              </Link>
+              <Link href="/terms" className="text-xs text-muted-foreground hover:text-brand-blue underline-offset-4 hover:underline">
+                Общи условия
+              </Link>
+            </nav>
+          </div>
           <p className="text-xs text-muted-foreground italic">
             Изработено с внимание към детайла
           </p>
