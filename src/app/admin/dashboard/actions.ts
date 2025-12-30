@@ -3,7 +3,7 @@
 import { ConvexClient } from "convex/browser";
 import { api } from "../../../../convex/_generated/api";
 import { getSession } from "@/lib/auth";
-import { Id } from "../../../../convex/_generated/dataModel";
+import type { Id } from "../../../../convex/_generated/dataModel";
 
 const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
 if (!convexUrl) {

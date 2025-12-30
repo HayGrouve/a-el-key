@@ -163,7 +163,13 @@ export function ProductDialog({
 
     setIsGeneratingAI(true);
     try {
-      const result = await generateProductInfoAction(images[0]);
+      const firstImage = images[0];
+      if (!firstImage) {
+        toast.error("Моля, качете поне една снимка първо.");
+        return;
+      }
+      
+      const result = await generateProductInfoAction(firstImage);
 
       if (result) {
         form.setValue("name", result.name);
