@@ -50,14 +50,15 @@ export function FeaturedProducts() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
-        {products.slice(0, 6).map((product) => (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {products.slice(0, 6).map((product, index) => (
           <ProductCard
             key={product._id}
             id={product._id}
             name={product.name}
             category={product.category}
             imageUrl={product.imageUrl ?? undefined}
+            index={index}
           />
         ))}
       </div>

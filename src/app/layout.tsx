@@ -4,6 +4,7 @@ import { type Metadata } from "next";
 import { Inter, Montserrat } from "next/font/google";
 import { ConvexClientProvider } from "@/providers/ConvexClientProvider";
 import { Toaster } from "@/components/ui/sonner";
+import ErrorBoundary from "@/components/layout/ErrorBoundary";
 
 export const metadata: Metadata = {
   title: "Мебели на Андрей Какрински",
@@ -32,7 +33,9 @@ export default function RootLayout({
     >
       <body className="font-sans antialiased">
         <ConvexClientProvider>
-          {children}
+          <ErrorBoundary>
+            {children}
+          </ErrorBoundary>
           <Toaster position="top-center" />
         </ConvexClientProvider>
       </body>

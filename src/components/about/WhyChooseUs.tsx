@@ -1,4 +1,5 @@
 import { Award, Ruler, Hammer, ShieldCheck } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const BENEFITS = [
   {
@@ -36,9 +37,12 @@ export function WhyChooseUs() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           {BENEFITS.map((benefit, index) => (
-            <div 
+            <div
               key={index}
-              className="bg-white p-8 rounded-2xl border border-muted/60 shadow-sm hover:shadow-md transition-all group"
+              className={cn(
+                "bg-white p-8 rounded-2xl border border-muted/60 shadow-sm hover:shadow-md transition-all group animate-in fade-in slide-in-from-bottom-2 duration-700 ease-in-out fill-mode-both will-change-[opacity,transform]",
+                index > 0 && `delay-${(index * 150) % 1000}`
+              )}
             >
               <div className="bg-brand-blue/5 p-4 rounded-xl w-fit mb-6 group-hover:bg-brand-blue group-hover:text-white transition-colors">
                 <benefit.icon className="size-8" />

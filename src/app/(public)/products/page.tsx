@@ -135,14 +135,15 @@ function ProductsContent() {
             />
           ) : (
             <>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 animate-in fade-in duration-700">
-                {paginatedProducts.map((product) => (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {paginatedProducts.map((product, index) => (
                   <ProductCard
                     key={product._id}
                     id={product._id}
                     name={product.name}
                     category={product.category}
                     imageUrl={product.imageUrl ?? undefined}
+                    index={index}
                   />
                 ))}
               </div>

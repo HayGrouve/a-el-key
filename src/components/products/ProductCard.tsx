@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { cn } from "@/lib/utils";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,11 +12,24 @@ interface ProductCardProps {
   category: string;
   imageUrl?: string;
   isPlaceholder?: boolean;
+  index?: number;
 }
 
-export function ProductCard({ id, name, category, imageUrl, isPlaceholder }: ProductCardProps) {
+export function ProductCard({
+  id,
+  name,
+  category,
+  imageUrl,
+  isPlaceholder,
+  index = 0,
+}: ProductCardProps) {
   return (
-    <Card className="overflow-hidden group flex flex-col h-full border-muted/60 hover:border-brand-blue/30 transition-all duration-300 shadow-sm hover:shadow-md">
+    <Card
+      className={cn(
+        "overflow-hidden group flex flex-col h-full border-muted/60 hover:border-brand-blue/30 transition-all duration-300 shadow-sm hover:shadow-md animate-in fade-in slide-in-from-bottom-2 duration-700 ease-in-out fill-mode-both will-change-[opacity,transform]",
+        index > 0 && `delay-${(index * 100) % 1000}`
+      )}
+    >
       {/* Image Container */}
       <div className="relative aspect-video overflow-hidden bg-muted">
         {imageUrl ? (

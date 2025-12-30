@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Menu, Phone, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ContactDialog } from "@/components/products/ContactDialog";
 import {
   Dialog,
   DialogContent,
@@ -63,9 +64,11 @@ export function Navbar() {
             </a>
             <span className="text-xs text-muted-foreground">Нови Искър, София</span>
           </div>
-          <Button className="bg-brand-blue hover:bg-brand-blue/90" asChild>
-            <Link href="/products">Заявете оферта</Link>
-          </Button>
+          <ContactDialog>
+            <Button className="bg-brand-blue hover:bg-brand-blue/90 cursor-pointer">
+              Заявете оферта
+            </Button>
+          </ContactDialog>
         </div>
 
         {/* Mobile Menu Trigger */}
@@ -110,11 +113,14 @@ export function Navbar() {
                     <Mail className="size-5" />
                     kakrinski@abv.bg
                   </a>
-                  <Button className="w-full bg-brand-blue" asChild>
-                    <Link href="/products" onClick={() => setIsOpen(false)}>
+                  <ContactDialog>
+                    <Button 
+                      className="w-full bg-brand-blue cursor-pointer" 
+                      onClick={() => setIsOpen(false)}
+                    >
                       Заявете оферта
-                    </Link>
-                  </Button>
+                    </Button>
+                  </ContactDialog>
                 </div>
               </div>
             </DialogContent>
