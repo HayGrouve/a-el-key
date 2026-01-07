@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,9 +15,10 @@ import {
 } from "@/components/ui/card";
 import { toast } from "sonner";
 import { loginAction } from "./actions";
+import { Loader2 } from "lucide-react";
 
 export function LoginForm() {
-  const [isLoading, setIsLoading] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const searchParams = useSearchParams();
   const error = searchParams.get("error");
 
@@ -40,10 +41,10 @@ export function LoginForm() {
         </CardDescription>
       </CardHeader>
       <form
-        action={async (formData) => {
-          setIsLoading(true);
-          await loginAction(formData);
-          setIsLoading(false);
+        action={(formData) => {
+          startTransition(async () => {
+            await loginAction(formData);
+          });
         }}
         className="grid gap-4"
       >
@@ -56,13 +57,20 @@ export function LoginForm() {
               type="password"
               placeholder="Въведете парола"
               required
-              disabled={isLoading}
+              disabled={isPending}
             />
           </div>
         </CardContent>
         <CardFooter>
-          <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading ? "Влизане..." : "Влез"}
+          <Button type="submit" className="w-full" disabled={isPending}>
+            {isPending ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Влизане...
+              </>
+            ) : (
+              "Влез"
+            )}
           </Button>
         </CardFooter>
       </form>
