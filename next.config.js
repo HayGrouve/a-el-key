@@ -16,6 +16,10 @@ const config = {
         protocol: "https",
         hostname: "courteous-echidna-442.convex.cloud",
       },
+      {
+        protocol: "https",
+        hostname: "kindhearted-roadrunner-585.convex.cloud",
+      },
     ],
   },
 };
