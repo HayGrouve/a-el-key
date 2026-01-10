@@ -37,7 +37,7 @@ export function AboutStory() {
         <div className="group animate-in fade-in slide-in-from-right-8 relative duration-1000">
           <div className="relative aspect-square overflow-hidden rounded-2xl shadow-2xl">
             <Image
-              src="https://images.unsplash.com/photo-1504148455328-c376907d081c?q=80&w=2070&auto=format&fit=crop"
+              src="/profile_images/andi.jpg"
               alt="Майстор дърводелец в работилница"
               fill
               className="object-cover transition-transform duration-700 group-hover:scale-105"
