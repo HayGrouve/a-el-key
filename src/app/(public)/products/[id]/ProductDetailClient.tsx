@@ -141,7 +141,7 @@ export function ProductDetailClient({ productId }: ProductDetailClientProps) {
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="size-2 bg-brand-green rounded-full animate-pulse" />
-                  Монтаж в София и региона
+                  Доставка и монтаж навсякъде
                 </div>
               </div>
             </div>

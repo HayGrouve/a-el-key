@@ -5,49 +5,55 @@ const BENEFITS = [
   {
     icon: Award,
     title: "25+ Години Опит",
-    description: "Над четвърт век традиция и майсторство в изработката на мебели по поръчка.",
+    description:
+      "Над четвърт век традиция и майсторство в изработката на мебели по поръчка.",
   },
   {
     icon: Ruler,
     title: "Индивидуален Дизайн",
-    description: "Всеки проект е уникален и съобразен с Вашето пространство и стил.",
+    description:
+      "Всеки проект е уникален и съобразен с Вашето пространство и стил.",
   },
   {
     icon: Hammer,
     title: "Първокласни Материали",
-    description: "Използваме само сертифицирана дървесина и висококачествен обков.",
+    description:
+      "Използваме само сертифициран материал и висококачествен обков.",
   },
   {
     icon: ShieldCheck,
     title: "Пълен Цикъл",
-    description: "От първоначалното заснемане на размерите до финалния монтаж в дома Ви.",
+    description:
+      "От първоначалното заснемане на размерите до финалния монтаж в дома Ви.",
   },
 ];
 
 export function WhyChooseUs() {
   return (
-    <section className="py-24 bg-muted/30">
+    <section className="bg-muted/30 py-24">
       <div className="container mx-auto px-4">
-        <div className="text-center mb-16 space-y-4">
-          <h2 className="text-3xl md:text-4xl font-heading font-bold text-brand-blue">
+        <div className="mb-16 space-y-4 text-center">
+          <h2 className="font-heading text-brand-blue text-3xl font-bold md:text-4xl">
             Защо да изберете нас?
           </h2>
-          <div className="h-1 w-20 bg-brand-green mx-auto rounded-full" />
+          <div className="bg-brand-green mx-auto h-1 w-20 rounded-full" />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           {BENEFITS.map((benefit, index) => (
             <div
               key={index}
               className={cn(
-                "bg-white p-8 rounded-2xl border border-muted/60 shadow-sm hover:shadow-md transition-all group animate-in fade-in slide-in-from-bottom-2 duration-700 ease-in-out fill-mode-both will-change-[opacity,transform]",
-                index > 0 && `delay-${(index * 150) % 1000}`
+                "border-muted/60 group animate-in fade-in slide-in-from-bottom-2 fill-mode-both rounded-2xl border bg-white p-8 shadow-sm transition-all duration-700 ease-in-out will-change-[opacity,transform] hover:shadow-md",
+                index > 0 && `delay-${(index * 150) % 1000}`,
               )}
             >
-              <div className="bg-brand-blue/5 p-4 rounded-xl w-fit mb-6 group-hover:bg-brand-blue group-hover:text-white transition-colors">
+              <div className="bg-brand-blue/5 group-hover:bg-brand-blue mb-6 w-fit rounded-xl p-4 transition-colors group-hover:text-white">
                 <benefit.icon className="size-8" />
               </div>
-              <h3 className="text-xl font-bold text-brand-blue mb-3">{benefit.title}</h3>
+              <h3 className="text-brand-blue mb-3 text-xl font-bold">
+                {benefit.title}
+              </h3>
               <p className="text-muted-foreground leading-relaxed">
                 {benefit.description}
               </p>
@@ -58,4 +64,3 @@ export function WhyChooseUs() {
     </section>
   );
 }
-

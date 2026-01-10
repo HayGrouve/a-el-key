@@ -11,18 +11,18 @@ export const metadata: Metadata = {
   // ... existing metadata ...
   metadataBase: new URL(BASE_URL),
   title: {
-    default: "Мебели на Андрей Какрински | София и Нови Искър",
+    default: "Мебели на Андрей Какрински | България",
     template: "%s | Андрей Какрински",
   },
   description:
-    "Професионално дърводелство и изработка на мебели по поръчка в София. Кухни, спални, гардероби и уникални решения от масив и МДФ.",
+    "Професионално дърводелство и изработка на мебели по поръчка. Кухни, спални, гардероби и уникални решения от масив и МДФ.",
   keywords: [
     "мебели по поръчка",
-    "дърводелски услуги софия",
+    "дърводелски услуги",
     "кухни по поръчка",
-    "изработка на мебели нови искър",
+    "изработка на мебели",
     "мебели от масив",
-    "андрай какрински",
+    "андрей какрински",
     "а-ел-кей мебели",
   ],
   authors: [{ name: "Андрей Какрински" }],
@@ -91,7 +91,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "LocalBusiness",
+    "@type": "Organization",
     name: "Мебели Андрей Какрински",
     image: `${BASE_URL}/logo.png`,
     "@id": BASE_URL,
@@ -100,15 +100,9 @@ export default function RootLayout({
     email: "kakrinski@abv.bg",
     address: {
       "@type": "PostalAddress",
-      streetAddress: "гр. Нови Искър",
-      addressLocality: "София",
+      streetAddress: "България",
       postalCode: "1218",
       addressCountry: "BG",
-    },
-    geo: {
-      "@type": "GeoCoordinates",
-      latitude: 42.8,
-      longitude: 23.35,
     },
     openingHoursSpecification: {
       "@type": "OpeningHoursSpecification",

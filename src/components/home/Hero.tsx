@@ -24,7 +24,7 @@ export function Hero() {
 
           <p className="animate-in fade-in slide-in-from-bottom-3 fill-mode-both mx-auto max-w-2xl font-sans text-lg leading-relaxed text-gray-200 delay-200 duration-1000 ease-in-out will-change-[opacity,transform] md:text-xl">
             Повече от 25 години опит в дърводелството и изработката на уникални
-            мебели за вашия дом в София.
+            мебели за вашия дом.
           </p>
 
           <div className="animate-in fade-in slide-in-from-bottom-2 fill-mode-both flex flex-col items-center justify-center gap-4 pt-4 delay-400 duration-1000 ease-in-out will-change-[opacity,transform] sm:flex-row">

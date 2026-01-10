@@ -25,27 +25,32 @@ export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="bg-background/95 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50 w-full border-b backdrop-blur">
       <div className="container mx-auto flex h-20 items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2">
-          <Image
-            src="/logo.png"
-            alt="Мебели на Андрей Какрински"
-            width={180}
-            height={60}
-            className="h-12 w-auto"
-            priority
-          />
-        </Link>
+        <div className="flex items-center gap-4">
+          <Link href="/" className="flex items-center gap-3">
+            <Image
+              src="/logo.png"
+              alt="Мебели на Андрей Какрински"
+              width={180}
+              height={60}
+              className="h-12 w-auto"
+              priority
+            />
+            <span className="text-muted-foreground border-border hidden border-l pl-3 text-[13px] font-medium italic sm:block">
+              където мебелите са изкуство
+            </span>
+          </Link>
+        </div>
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-8">
+        <nav className="hidden items-center gap-8 md:flex">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="text-sm font-medium transition-colors hover:text-brand-blue"
+              className="hover:text-brand-blue text-sm font-medium transition-colors"
             >
               {link.name}
             </Link>
@@ -53,18 +58,17 @@ export function Navbar() {
         </nav>
 
         {/* Desktop Contact CTA */}
-        <div className="hidden md:flex items-center gap-4">
-          <div className="flex flex-col items-end mr-2">
+        <div className="hidden items-center gap-4 md:flex">
+          <div className="mr-2 flex flex-col items-end">
             <a
               href="tel:+359876566262"
-              className="text-sm font-bold flex items-center gap-1 hover:text-brand-blue transition-colors"
+              className="hover:text-brand-blue flex items-center gap-1 text-sm font-bold transition-colors"
             >
-              <Phone className="size-4 text-brand-green" />
-              +359 87 656 6262
-            </a>
-            <span className="text-xs text-muted-foreground">Нови Искър, София</span>
-          </div>
-          <ContactDialog>
+            <Phone className="text-brand-green size-4" />
+            +359 87 656 6262
+          </a>
+        </div>
+        <ContactDialog>
             <Button className="bg-brand-blue hover:bg-brand-blue/90 cursor-pointer">
               Заявете оферта
             </Button>
@@ -87,35 +91,35 @@ export function Navbar() {
                   Навигационно меню за мобилни устройства
                 </DialogDescription>
               </DialogHeader>
-              <div className="flex flex-col gap-4 mt-8">
+              <div className="mt-8 flex flex-col gap-4">
                 {NAV_LINKS.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="text-lg font-medium p-2 rounded-md hover:bg-accent"
+                    className="hover:bg-accent rounded-md p-2 text-lg font-medium"
                     onClick={() => setIsOpen(false)}
                   >
                     {link.name}
                   </Link>
                 ))}
-                <div className="border-t pt-4 mt-4 flex flex-col gap-4">
+                <div className="mt-4 flex flex-col gap-4 border-t pt-4">
                   <a
                     href="tel:+359876566262"
-                    className="flex items-center gap-2 p-2 font-bold text-brand-blue"
+                    className="text-brand-blue flex items-center gap-2 p-2 font-bold"
                   >
-                    <Phone className="size-5 text-brand-green" />
+                    <Phone className="text-brand-green size-5" />
                     +359 87 656 6262
                   </a>
                   <a
                     href="mailto:kakrinski@abv.bg"
-                    className="flex items-center gap-2 p-2 text-muted-foreground"
+                    className="text-muted-foreground flex items-center gap-2 p-2"
                   >
                     <Mail className="size-5" />
                     kakrinski@abv.bg
                   </a>
                   <ContactDialog>
-                    <Button 
-                      className="w-full bg-brand-blue cursor-pointer" 
+                    <Button
+                      className="bg-brand-blue w-full cursor-pointer"
                       onClick={() => setIsOpen(false)}
                     >
                       Заявете оферта
@@ -130,4 +134,3 @@ export function Navbar() {
     </header>
   );
 }
-

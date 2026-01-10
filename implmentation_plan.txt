@@ -47,7 +47,7 @@ Phase 4: Landing Page - DONE
 Hero section with CTA
 Featured products grid (6 products)
 4 Testimonials (hardcoded):
-Мария Димитрова (София) - Kitchen
+Мариана Борисова (София) - Kitchen
 Георги Стоянов (Нови Искър) - Wardrobe
 Елена Иванова (Перник) - Children's room
 Петър Николов (София) - Living room
