@@ -26,12 +26,15 @@ export function ProductCard({
   return (
     <Card
       className={cn(
-        "overflow-hidden group flex flex-col h-full border-muted/60 hover:border-brand-blue/30 transition-all duration-300 shadow-sm hover:shadow-md animate-in fade-in slide-in-from-bottom-2 duration-700 ease-in-out fill-mode-both will-change-[opacity,transform]",
-        index > 0 && `delay-${(index * 100) % 1000}`
+        "group border-muted/60 hover:border-brand-blue/30 animate-in fade-in slide-in-from-bottom-2 fill-mode-both flex h-full flex-col overflow-hidden shadow-sm transition-all duration-300 duration-700 ease-in-out will-change-[opacity,transform] hover:shadow-md",
+        index > 0 && `delay-${(index * 100) % 1000}`,
       )}
     >
       {/* Image Container */}
-      <div className="relative aspect-video overflow-hidden bg-muted">
+      <Link
+        href={`/products/${id}`}
+        className="bg-muted relative block aspect-video overflow-hidden"
+      >
         {imageUrl ? (
           <Image
             src={imageUrl}
@@ -41,21 +44,23 @@ export function ProductCard({
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           />
         ) : (
-          <div className="flex items-center justify-center h-full bg-muted text-muted-foreground italic text-sm">
+          <div className="bg-muted text-muted-foreground flex h-full items-center justify-center text-sm italic">
             Снимка скоро
           </div>
         )}
-        <Badge className="absolute top-3 left-3 bg-white/90 text-brand-blue hover:bg-white border-none shadow-sm">
+        <Badge className="text-brand-blue absolute top-3 left-3 z-10 border-none bg-white/90 shadow-sm hover:bg-white">
           {category}
         </Badge>
-      </div>
+      </Link>
 
-      <CardContent className="p-5 flex-grow">
-        <h3 className="text-xl font-heading font-bold text-foreground group-hover:text-brand-blue transition-colors duration-300 line-clamp-1">
-          {name}
-        </h3>
+      <CardContent className="grow p-5">
+        <Link href={`/products/${id}`} className="block">
+          <h3 className="font-heading text-foreground group-hover:text-brand-blue line-clamp-1 text-xl font-bold transition-colors duration-300">
+            {name}
+          </h3>
+        </Link>
         {isPlaceholder && (
-          <p className="text-xs text-muted-foreground mt-2 italic">
+          <p className="text-muted-foreground mt-2 text-xs italic">
             Примерен проект
           </p>
         )}
@@ -64,7 +69,7 @@ export function ProductCard({
       <CardFooter className="p-5 pt-0">
         <Button
           variant="ghost"
-          className="p-0 h-auto font-bold text-brand-blue hover:text-brand-blue hover:bg-transparent group/btn"
+          className="text-brand-blue hover:text-brand-blue group/btn h-auto p-0 font-bold hover:bg-transparent"
           asChild
         >
           <Link href={`/products/${id}`} className="flex items-center gap-2">
@@ -76,4 +81,3 @@ export function ProductCard({
     </Card>
   );
 }
-
