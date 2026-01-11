@@ -22,7 +22,7 @@ export function Footer() {
             </Link>
             <p className="text-muted-foreground mt-2 text-sm">
               Професионалнa изработка на мебели по поръчка. Качество и внимание
-              към всеки детайл от 1998 г.
+              към всеки детайл от 2002 г.
             </p>
           </div>
 

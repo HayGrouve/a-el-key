@@ -180,10 +180,7 @@ export const getStats = query({
   handler: async (ctx) => {
     const allProducts = await ctx.db.query("products").collect();
     const featuredProducts = allProducts.filter((p) => p.isFeatured);
-    const lastProduct = await ctx.db
-      .query("products")
-      .order("desc")
-      .first();
+    const lastProduct = await ctx.db.query("products").order("desc").first();
 
     let lastProductWithUrls = null;
     if (lastProduct) {
@@ -468,78 +465,5 @@ export const generateUploadUrl = mutation({
   args: {},
   handler: async (ctx) => {
     return await ctx.storage.generateUploadUrl();
-  },
-});
-
-export const seed = mutation({
-  args: {},
-  handler: async (ctx) => {
-    const mockProducts = [
-      {
-        name: "Модерна Кухня 'Антрацит'",
-        description:
-          "Луксозна кухня с механизми за плавно затваряне и вградени уреди. Изработена от висококачествен МДФ с матово покритие.",
-        category: "Кухни",
-        isFeatured: true,
-      },
-      {
-        name: "Гардероб с плъзгащи врати",
-        description:
-          "Просторен гардероб с огледални врати и вътрешно LED осветление. Перфектно решение за малки спални.",
-        category: "Гардероби",
-        isFeatured: false,
-      },
-      {
-        name: "Детско легло 'Облаче'",
-        description:
-          "Безопасно и удобно легло за Вашето дете, изработено от качествени материали с екологични бои на водна основа.",
-        category: "Детски стаи",
-        isFeatured: true,
-      },
-      {
-        name: "Секция за всекидневна 'Минимализъм'",
-        description:
-          "Модерна ТВ секция с отворени рафтове и шкафове с 'push' отваряне. Минималистичен дизайн в бяло и дъб.",
-        category: "Всекидневни",
-        isFeatured: false,
-      },
-      {
-        name: "Офис бюро 'Прогрес'",
-        description:
-          "Ергономично бюро с голяма работна площ и вграден органайзер за кабели. Подходящо за домашния офис.",
-        category: "Офиси",
-        isFeatured: false,
-      },
-      {
-        name: "Антре 'Добре дошли'",
-        description:
-          "Компактно портманто с шкаф за обувки, закачалки и голямо огледало. Функционалност за всяко предверие.",
-        category: "Антрета",
-        isFeatured: true,
-      },
-      {
-        name: "Маса за хранене 'Рустик'",
-        description:
-          "Модерна маса за хранене, подходяща за 6-8 души. Ръчна изработка, подчертаваща естествената красота на дървесния декор.",
-        category: "Други",
-        isFeatured: false,
-      },
-      {
-        name: "Спалня 'Елеганс'",
-        description:
-          "Тапицирана спалня с висока табла и подматрачна рамка с механизъм за съхранение. Комфорт и стил.",
-        category: "Спални",
-        isFeatured: true,
-      },
-    ];
-
-    for (const product of mockProducts) {
-      await ctx.db.insert("products", {
-        ...product,
-        images: [],
-        createdAt: Date.now(),
-      });
-    }
-    return "Successfully seeded 8 products!";
   },
 });

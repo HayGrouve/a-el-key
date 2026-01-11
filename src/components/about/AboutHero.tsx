@@ -18,7 +18,7 @@ export function AboutHero() {
           </h1>
           <div className="bg-brand-green mx-auto h-1.5 w-24 rounded-full" />
           <p className="mx-auto max-w-2xl pt-4 font-sans text-xl text-gray-200 md:text-2xl">
-            Традиция, качество и майсторство в мебелното производство от 1998 г.
+            Традиция, качество и майсторство в мебелното производство от 2002 г.
           </p>
         </div>
       </div>

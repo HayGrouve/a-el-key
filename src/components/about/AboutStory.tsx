@@ -15,8 +15,8 @@ export function AboutStory() {
 
           <div className="prose prose-lg text-muted-foreground max-w-none space-y-6">
             <p>
-              Всичко започна през 1998 г. с малка работилница и голяма страст
-              към детайлите. Днес, повече от 25 години по-късно, Андрей
+              Всичко започна през 2002 г. с малка работилница и голяма страст
+              към детайлите. Днес, повече от 20 години по-късно, Андрей
               Какрински е име, синоним на качество и индивидуално отношение.
             </p>
             <p>
@@ -48,7 +48,7 @@ export function AboutStory() {
           {/* Decorative elements */}
           <div className="bg-brand-green absolute -bottom-6 -left-6 hidden rounded-2xl p-8 shadow-xl md:block">
             <p className="font-heading text-4xl leading-tight font-bold text-white">
-              25+
+              20+
               <br />
               <span className="font-sans text-lg font-normal tracking-widest text-white/80 uppercase opacity-90">
                 Години Опит

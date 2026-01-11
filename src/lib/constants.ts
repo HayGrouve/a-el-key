@@ -6,6 +6,7 @@ export const FURNITURE_CATEGORIES = [
   "Антрета",
   "Гардероби",
   "Тоалетки",
+  "Масив",
   "Офиси",
   "Други",
 ] as const;

@@ -23,7 +23,7 @@ export function Hero() {
           </h1>
 
           <p className="animate-in fade-in slide-in-from-bottom-3 fill-mode-both mx-auto max-w-2xl font-sans text-lg leading-relaxed text-gray-200 delay-200 duration-1000 ease-in-out will-change-[opacity,transform] md:text-xl">
-            Повече от 25 години опит в дърводелството и изработката на уникални
+            Повече от 20 години опит в дърводелството и изработката на уникални
             мебели за вашия дом.
           </p>
 
