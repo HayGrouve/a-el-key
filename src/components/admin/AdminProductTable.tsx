@@ -44,7 +44,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { ConvexError } from "convex/values";
 import { ProductDialog } from "./ProductDialog";
-import { FURNITURE_CATEGORIES } from "@/lib/constants";
+import { FURNITURE_CATEGORIES, MAX_FEATURED_PRODUCTS } from "@/lib/constants";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Doc } from "../../../convex/_generated/dataModel";
@@ -81,9 +81,9 @@ export function AdminProductTable({
     // If we are trying to FEATURE a product, check the limit first
     if (!product.isFeatured) {
       const featuredCount = stats?.featured ?? 0;
-      if (featuredCount >= 8) {
+      if (featuredCount >= MAX_FEATURED_PRODUCTS) {
         toast.error(
-          "Максималният брой препоръчани продукти е 8. Моля, премахнете някой от тях, преди да добавите нов.",
+          `Максималният брой препоръчани продукти е ${MAX_FEATURED_PRODUCTS}. Моля, премахнете някой от тях, преди да добавите нов.`,
         );
         return;
       }
@@ -137,7 +137,7 @@ export function AdminProductTable({
       <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
         <div className="flex w-full flex-1 gap-2">
           <div className="relative max-w-sm flex-1">
-            <Search className="text-muted-foreground absolute left-2.5 top-2.5 h-4 w-4" />
+            <Search className="text-muted-foreground absolute top-2.5 left-2.5 h-4 w-4" />
             <Input
               placeholder="Търсене по име..."
               className="pl-8"
@@ -146,7 +146,7 @@ export function AdminProductTable({
             />
           </div>
           <select
-            className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus:ring-ring flex h-10 w-[180px] rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus:ring-ring flex h-10 w-[180px] rounded-md border px-3 py-2 text-sm focus:ring-2 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
           >
@@ -311,7 +311,7 @@ export function AdminProductTable({
                       <DropdownMenuTrigger asChild>
                         <Button
                           variant="ghost"
-                          className="-mr-2 -mt-1 h-8 w-8 p-0"
+                          className="-mt-1 -mr-2 h-8 w-8 p-0"
                         >
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
@@ -344,9 +344,7 @@ export function AdminProductTable({
                   </div>
                   <div className="flex items-center justify-between pt-1">
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="text-muted-foreground">
-                        Препоръчан:
-                      </span>
+                      <span className="text-muted-foreground">Препоръчан:</span>
                       <Switch
                         checked={product.isFeatured}
                         onCheckedChange={() => handleToggleFeatured(product)}
@@ -374,8 +372,9 @@ export function AdminProductTable({
           <AlertDialogHeader>
             <AlertDialogTitle>Сигурни ли сте?</AlertDialogTitle>
             <AlertDialogDescription>
-              Това действие ще изтрие продукта &quot;{productToDelete?.name}&quot;
-              за постоянно. Снимките му също ще бъдат премахнати от сървъра.
+              Това действие ще изтрие продукта &quot;{productToDelete?.name}
+              &quot; за постоянно. Снимките му също ще бъдат премахнати от
+              сървъра.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -392,4 +391,3 @@ export function AdminProductTable({
     </div>
   );
 }
-

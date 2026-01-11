@@ -18,4 +18,6 @@ export const SESSION_DURATION_DAYS = 7;
 
 export const DAILY_AI_LIMIT = 50;
 
+export const MAX_FEATURED_PRODUCTS = 6;
+
 export const BASE_URL = "https://www.a-el-key.com";

@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { FURNITURE_CATEGORIES } from "@/lib/constants";
+import { FURNITURE_CATEGORIES, MAX_FEATURED_PRODUCTS } from "@/lib/constants";
 import { ImageUploader } from "./ImageUploader";
 import { toast } from "sonner";
 import { ConvexError } from "convex/values";
@@ -107,9 +107,9 @@ export function ProductDialog({
       const featuredCount = stats?.featured ?? 0;
 
       // If it wasn't featured before but now it is, and we're at the limit
-      if (!isCurrentlyFeatured && featuredCount >= 8) {
+      if (!isCurrentlyFeatured && featuredCount >= MAX_FEATURED_PRODUCTS) {
         toast.error(
-          "Максималният брой препоръчани продукти е 8. Моля, премахнете някой от тях, преди да добавите нов.",
+          `Максималният брой препоръчани продукти е ${MAX_FEATURED_PRODUCTS}. Моля, премахнете някой от тях, преди да добавите нов.`,
         );
         return;
       }
@@ -168,7 +168,7 @@ export function ProductDialog({
         toast.error("Моля, качете поне една снимка първо.");
         return;
       }
-      
+
       const result = await generateProductInfoAction(firstImage);
 
       if (result) {

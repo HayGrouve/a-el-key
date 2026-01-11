@@ -400,9 +400,9 @@ export const create = mutation({
         .withIndex("by_featured", (q) => q.eq("isFeatured", true))
         .collect();
 
-      if (featuredCount.length >= 8) {
+      if (featuredCount.length >= 6) {
         throw new ConvexError(
-          "Максималният брой препоръчани продукти е 8. Моля, премахнете някой от тях, преди да добавите нов.",
+          "Максималният брой препоръчани продукти е 6. Моля, премахнете някой от тях, преди да добавите нов.",
         );
       }
     }
@@ -435,9 +435,9 @@ export const update = mutation({
           .withIndex("by_featured", (q) => q.eq("isFeatured", true))
           .collect();
 
-        if (featuredCount.length >= 8) {
+        if (featuredCount.length >= 6) {
           throw new ConvexError(
-            "Максималният брой препоръчани продукти е 8. Моля, премахнете някой от тях, преди да добавите нов.",
+            "Максималният брой препоръчани продукти е 6. Моля, премахнете някой от тях, преди да добавите нов.",
           );
         }
       }
