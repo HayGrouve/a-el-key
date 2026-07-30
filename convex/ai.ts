@@ -17,7 +17,7 @@ const VALID_CATEGORIES = [
 
 /**
  * Generates product name, description, and category using Google Gemini AI.
- * Uses gemini-2.0-flash model and robust JSON parsing for maximum reliability.
+ * Uses gemini-3.5-flash model and robust JSON parsing for maximum reliability.
  */
 export const generateProductInfo = action({
   args: {
@@ -74,7 +74,7 @@ export const generateProductInfo = action({
   "category": "категория"
 }`;
 
-    const modelName = "gemini-2.0-flash";
+    const modelName = "gemini-3.5-flash";
 
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
