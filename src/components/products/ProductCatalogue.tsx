@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ProductSidebar } from "@/components/products/ProductSidebar";
 import { ProductCard } from "@/components/products/ProductCard";
 import { ProductPagination } from "@/components/products/ProductPagination";
@@ -14,7 +14,11 @@ import {
   useState,
   useTransition,
 } from "react";
-import { catalogueAddress, type CatalogueFilters } from "@/lib/pagination";
+import {
+  catalogueAddress,
+  pageFromAddress,
+  type CatalogueFilters,
+} from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 
 interface ProductCatalogueProps {
@@ -35,8 +39,23 @@ export function ProductCatalogue({
   const router = useRouter();
   const [isLoading, startLoading] = useTransition();
 
+  const address = useSearchParams();
+  const asked: CatalogueFilters = {
+    search: address.get("q") ?? "",
+    categories: (address.get("cat") ?? "").split(",").filter(Boolean),
+  };
+  const askedPage = pageFromAddress(address.get("p") ?? "", totalPages);
+
+  // A slow answer to an earlier search can replace that of a later one. The
+  // address is right then, so its products are fetched again.
+  const isOutdated =
+    catalogueAddress(filters, page) !== catalogueAddress(asked, askedPage);
+  useEffect(() => {
+    if (isOutdated) startLoading(() => router.refresh());
+  }, [isOutdated, router]);
+
   // Ticked boxes show at once, while the server looks up the products.
-  const [{ search, categories }, setFilters] = useOptimistic(filters);
+  const [{ search, categories }, setFilters] = useOptimistic(asked);
 
   // What the visitor typed, until the page shows the results for it. Results of
   // earlier letters can arrive in between and must not replace it.
@@ -51,8 +70,8 @@ export function ProductCatalogue({
   };
 
   useEffect(() => {
-    if (typed === filters.search && !searchTimer.current) setTyped(null);
-  }, [typed, filters.search]);
+    if (typed === asked.search && !searchTimer.current) setTyped(null);
+  }, [typed, asked.search]);
 
   // Back and Forward show the search of that address, not what was typed.
   useEffect(() => {
@@ -91,10 +110,9 @@ export function ProductCatalogue({
     setTyped(null);
     open({ search: "", categories: [] });
   };
-  const handlePageChange = (value: number) => {
-    setTyped(null);
-    open({ search, categories }, value);
-  };
+  // Letters typed just before start a new search, from its first page.
+  const handlePageChange = (value: number) =>
+    open({ search: searchText, categories }, searchText === search ? value : 1);
 
   return (
     <div className="container mx-auto px-4 py-12">
