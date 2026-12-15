@@ -23,6 +23,7 @@ const NAV_LINKS = [
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isContactOpen, setIsContactOpen] = useState(false);
 
   return (
     <header className="bg-background/95 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50 w-full border-b backdrop-blur">
@@ -64,11 +65,11 @@ export function Navbar() {
               href="tel:+359876566262"
               className="hover:text-brand-blue flex items-center gap-1 text-sm font-bold transition-colors"
             >
-            <Phone className="text-brand-green size-4" />
-            +359 87 656 6262
-          </a>
-        </div>
-        <ContactDialog>
+              <Phone className="text-brand-green size-4" />
+              +359 87 656 6262
+            </a>
+          </div>
+          <ContactDialog>
             <Button className="bg-brand-blue hover:bg-brand-blue/90 cursor-pointer">
               Заявете оферта
             </Button>
@@ -117,18 +118,21 @@ export function Navbar() {
                     <Mail className="size-5" />
                     kakrinski@abv.bg
                   </a>
-                  <ContactDialog>
-                    <Button
-                      className="bg-brand-blue w-full cursor-pointer"
-                      onClick={() => setIsOpen(false)}
-                    >
-                      Заявете оферта
-                    </Button>
-                  </ContactDialog>
+                  <Button
+                    className="bg-brand-blue w-full cursor-pointer"
+                    onClick={() => {
+                      setIsOpen(false);
+                      setIsContactOpen(true);
+                    }}
+                  >
+                    Заявете оферта
+                  </Button>
                 </div>
               </div>
             </DialogContent>
           </Dialog>
+          {/* Outside the menu, or it would close together with it */}
+          <ContactDialog open={isContactOpen} onOpenChange={setIsContactOpen} />
         </div>
       </div>
     </header>
