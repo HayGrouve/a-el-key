@@ -21,7 +21,7 @@ Contact Info:
 📧 kakrinski@abv.bg
 📍 Нови Искър, България
 Admin:
-🔐 Password: andi123
+🔐 Password: the ADMIN_PASSWORD setting on Vercel
 📦 13 Implementation Phases
 
 Phase 1: Database Setup (Convex) - DONE
