@@ -439,7 +439,9 @@ export const remove = mutation({
     if (!product) return;
 
     for (const imageId of product.images) {
-      await ctx.storage.delete(imageId);
+      // Deleting a file that is already gone throws, and would keep the
+      // product in the catalogue for good.
+      if (await ctx.db.system.get(imageId)) await ctx.storage.delete(imageId);
     }
 
     await ctx.db.delete(args.id);

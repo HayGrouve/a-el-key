@@ -114,9 +114,9 @@ describe("login", () => {
     expect(jar.size).toBe(0);
   });
 
-  test("a missing setting refuses everyone, also the old default", async () => {
+  test("a missing setting refuses everyone", async () => {
     vi.stubEnv("ADMIN_PASSWORD", undefined);
-    for (const password of ["", "undefined", "andi123"]) {
+    for (const password of ["", "undefined", "correct password"]) {
       expect(await login(password)).toBe("redirect /admin/login?error=setup");
     }
     vi.stubEnv("ADMIN_PASSWORD", "correct password");

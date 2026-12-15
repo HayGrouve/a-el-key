@@ -262,6 +262,22 @@ describe("with the admin secret", () => {
     });
   });
 
+  test("a product whose photo file is already gone can be removed", async () => {
+    const { t, storeFile } = setup();
+    const gone = await storeFile();
+    const left = await storeFile();
+    const id = await t.mutation(api.products.create, {
+      ...details,
+      images: [gone, left],
+      adminToken,
+    });
+    await t.run((ctx) => ctx.storage.delete(gone));
+
+    await t.mutation(api.products.remove, { id, adminToken });
+    expect(await t.query(api.products.getById, { id })).toBeNull();
+    expect(await t.run((ctx) => ctx.storage.getUrl(left))).toBeNull();
+  });
+
   test("a deleted product cannot be changed", async () => {
     const { t, storeFile } = setup();
     const id = await t.mutation(api.products.create, {
