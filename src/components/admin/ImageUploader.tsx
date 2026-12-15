@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import imageCompression from "browser-image-compression";
 import { useQuery } from "convex/react";
@@ -35,6 +35,13 @@ export function ImageUploader({
   maxImages = MAX_PRODUCT_PHOTOS,
 }: ImageUploaderProps) {
   const [isUploading, setIsUploading] = useState(false);
+
+  // Photos can be removed or moved while others upload, so new ones are added
+  // to the list as it is when they arrive.
+  const latest = useRef(value);
+  useEffect(() => {
+    latest.current = value;
+  }, [value]);
 
   // Fetch URLs for current storage IDs to show thumbnails
   const imageUrls = useQuery(api.products.getImageUrls, { storageIds: value });
@@ -81,7 +88,7 @@ export function ImageUploader({
         });
 
         const newStorageIds = await Promise.all(uploadPromises);
-        onChange([...value, ...newStorageIds]);
+        onChange([...latest.current, ...newStorageIds]);
         toast.success("Снимките са качени успешно.");
       } catch (error) {
         console.error("Upload error:", error);
