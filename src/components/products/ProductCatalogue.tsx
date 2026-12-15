@@ -7,7 +7,13 @@ import { ProductPagination } from "@/components/products/ProductPagination";
 import { EmptyProductsState } from "@/components/products/EmptyProductsState";
 import Link from "next/link";
 import { ChevronRight, Home } from "lucide-react";
-import { useOptimistic, useTransition } from "react";
+import {
+  useEffect,
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { catalogueAddress, type CatalogueFilters } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 
@@ -32,20 +38,63 @@ export function ProductCatalogue({
   // Ticked boxes show at once, while the server looks up the products.
   const [{ search, categories }, setFilters] = useOptimistic(filters);
 
+  // What the visitor typed, until the page shows the results for it. Results of
+  // earlier letters can arrive in between and must not replace it.
+  const [typed, setTyped] = useState<string | null>(null);
+  const searchText = typed ?? search;
+
+  // A search starts only here, half a second after the last letter.
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelSearch = () => {
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    searchTimer.current = null;
+  };
+
+  useEffect(() => {
+    if (typed === filters.search && !searchTimer.current) setTyped(null);
+  }, [typed, filters.search]);
+
+  // Back and Forward show the search of that address, not what was typed.
+  useEffect(() => {
+    const forgetTyped = () => {
+      cancelSearch();
+      setTyped(null);
+    };
+    window.addEventListener("popstate", forgetTyped);
+    return () => {
+      window.removeEventListener("popstate", forgetTyped);
+      cancelSearch();
+    };
+  }, []);
+
   // Handlers
-  const open = (next: CatalogueFilters, nextPage = 1) =>
+  const open = (next: CatalogueFilters, nextPage = 1) => {
+    cancelSearch();
     startLoading(() => {
       setFilters(next);
       router.push(catalogueAddress(next, nextPage));
     });
+  };
 
-  const handleSearchChange = (value: string) =>
-    open({ search: value, categories });
+  const handleSearchChange = (value: string) => {
+    cancelSearch();
+    setTyped(value);
+    searchTimer.current = setTimeout(() => {
+      searchTimer.current = null;
+      if (value === search) setTyped(null);
+      else open({ search: value, categories });
+    }, 500);
+  };
   const handleCategoriesChange = (value: string[]) =>
-    open({ search, categories: value });
-  const handleClearAll = () => open({ search: "", categories: [] });
-  const handlePageChange = (value: number) =>
+    open({ search: searchText, categories: value });
+  const handleClearAll = () => {
+    setTyped(null);
+    open({ search: "", categories: [] });
+  };
+  const handlePageChange = (value: number) => {
+    setTyped(null);
     open({ search, categories }, value);
+  };
 
   return (
     <div className="container mx-auto px-4 py-12">
@@ -73,7 +122,7 @@ export function ProductCatalogue({
       <div className="flex flex-col gap-8 lg:flex-row">
         {/* Sidebar */}
         <ProductSidebar
-          search={search}
+          search={searchText}
           selectedCategories={categories}
           onSearchChange={handleSearchChange}
           onCategoriesChange={handleCategoriesChange}

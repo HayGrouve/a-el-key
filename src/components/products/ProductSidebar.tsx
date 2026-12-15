@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { Search, SlidersHorizontal } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -31,26 +31,7 @@ export function ProductSidebar({
   onCategoriesChange,
   onClearAll,
 }: ProductSidebarProps) {
-  const [localSearch, setLocalSearch] = useState(search);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-
-  // Sync local search with prop, but not over what is being typed: the results
-  // of earlier letters arrive while later ones are entered.
-  const isTyping = useRef(false);
-  useEffect(() => {
-    if (!isTyping.current) setLocalSearch(search);
-  }, [search]);
-
-  // Handle debounced search
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (localSearch !== search) {
-        onSearchChange(localSearch);
-      }
-    }, 500);
-
-    return () => clearTimeout(timer);
-  }, [localSearch, onSearchChange, search]);
 
   const toggleCategory = (category: string) => {
     if (selectedCategories.includes(category)) {
@@ -58,11 +39,6 @@ export function ProductSidebar({
     } else {
       onCategoriesChange([...selectedCategories, category]);
     }
-  };
-
-  const clearAll = () => {
-    setLocalSearch("");
-    onClearAll();
   };
 
   const categoriesSection = (
@@ -110,14 +86,8 @@ export function ProductSidebar({
         <Input
           placeholder="Търсете продукт..."
           className="pl-9"
-          value={localSearch}
-          onChange={(e) => setLocalSearch(e.target.value)}
-          onFocus={() => {
-            isTyping.current = true;
-          }}
-          onBlur={() => {
-            isTyping.current = false;
-          }}
+          value={search}
+          onChange={(e) => onSearchChange(e.target.value)}
         />
       </div>
     </div>
@@ -134,7 +104,7 @@ export function ProductSidebar({
             <Button
               variant="outline"
               className="text-brand-blue border-brand-blue w-full"
-              onClick={clearAll}
+              onClick={onClearAll}
             >
               Изчисти всички филтри
             </Button>
@@ -181,7 +151,7 @@ export function ProductSidebar({
                   <Button
                     variant="ghost"
                     className="text-muted-foreground w-full"
-                    onClick={clearAll}
+                    onClick={onClearAll}
                   >
                     Изчисти всички
                   </Button>
