@@ -9,7 +9,8 @@ import { loginAction } from "@/app/admin/login/actions";
 import { createSession, isValidSession } from "@/lib/session";
 import { middleware } from "@/middleware";
 
-const { jar, convexCall } = vi.hoisted(() => ({
+const { jar, convexCall, visitor } = vi.hoisted(() => ({
+  visitor: { address: "192.0.2.1" },
   jar: new Map<string, string>(),
   convexCall: vi.fn(),
 }));
@@ -21,7 +22,7 @@ vi.mock("next/headers", () => ({
     set: (name: string, value: string) => jar.set(name, value),
     delete: (name: string) => jar.delete(name),
   }),
-  headers: async () => new Headers({ "x-real-ip": "192.0.2.1" }),
+  headers: async () => new Headers({ "x-real-ip": visitor.address }),
 }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
@@ -122,6 +123,21 @@ describe("login", () => {
       "loginAttempts:claim",
       "loginAttempts:reset",
     ]);
+  });
+
+  test("addresses of one IPv6 network share their tries", async () => {
+    const keyFor = async (address: string) => {
+      visitor.address = address;
+      convexCall.mockClear();
+      await login("wrong");
+      return (convexCall.mock.calls[0]![1] as { key: string }).key;
+    };
+    const first = await keyFor("2001:db8:1:2:aaaa::1");
+    expect(await keyFor("2001:db8:1:2:bbbb:1:2:3")).toBe(first);
+    expect(await keyFor("2001:db8:1:3:aaaa::1")).not.toBe(first);
+    const v4 = await keyFor("192.0.2.1");
+    expect(await keyFor("192.0.2.2")).not.toBe(v4);
+    visitor.address = "192.0.2.1";
   });
 
   test("with no tries left even the right password is refused", async () => {

@@ -14,8 +14,13 @@ async function attemptKey() {
     requestHeaders.get("x-real-ip") ??
     requestHeaders.get("x-forwarded-for") ??
     "unknown";
+  // One IPv6 customer has a whole /64 network, so only that part counts.
+  const network =
+    address.includes(":") && !address.includes(".")
+      ? address.split("::")[0]!.split(":").slice(0, 4).join(":")
+      : address;
   return createHash("sha256")
-    .update(`${process.env.SESSION_SECRET}:${address}`)
+    .update(`${process.env.SESSION_SECRET}:${network}`)
     .digest("hex");
 }
 
