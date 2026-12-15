@@ -145,7 +145,7 @@ export function ProductDialog({
   const handleOpenChange = (next: boolean) => {
     if (next) return onOpenChange(true);
     if (isSubmitting) return;
-    if (isDirty || isUploading) return setQuestion("close");
+    if (isDirty || isUploading || isGeneratingAI) return setQuestion("close");
     close();
   };
 
