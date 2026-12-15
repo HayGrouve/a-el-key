@@ -21,6 +21,7 @@ vi.mock("next/headers", () => ({
     set: (name: string, value: string) => jar.set(name, value),
     delete: (name: string) => jar.delete(name),
   }),
+  headers: async () => new Headers({ "x-real-ip": "192.0.2.1" }),
 }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
@@ -102,6 +103,47 @@ describe("the session cookie", () => {
 });
 
 describe("login", () => {
+  const convexNames = () =>
+    convexCall.mock.calls.map(([fn]) => getFunctionName(fn as never));
+
+  beforeEach(() => {
+    convexCall.mockResolvedValue(true);
+  });
+
+  test("every try is counted first, without the address itself", async () => {
+    await login("wrong");
+    expect(convexNames()).toEqual(["loginAttempts:claim"]);
+    const args = convexCall.mock.calls[0]![1] as { key: string };
+    expect(args.key).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(args)).not.toContain("192.0.2.1");
+
+    await login("correct password");
+    expect(convexNames().slice(1)).toEqual([
+      "loginAttempts:claim",
+      "loginAttempts:reset",
+    ]);
+  });
+
+  test("with no tries left even the right password is refused", async () => {
+    convexCall.mockResolvedValue(false);
+    expect(await login("correct password")).toBe(
+      "redirect /admin/login?error=limit",
+    );
+    expect(jar.size).toBe(0);
+  });
+
+  test("when tries cannot be counted nobody gets in", async () => {
+    convexCall.mockRejectedValue(new Error("no such function"));
+    expect(await login("correct password")).toBe(
+      "redirect /admin/login?error=setup",
+    );
+    vi.stubEnv("ADMIN_API_SECRET", undefined);
+    expect(await login("correct password")).toBe(
+      "redirect /admin/login?error=setup",
+    );
+    expect(jar.size).toBe(0);
+  });
+
   test("the right password opens a valid session", async () => {
     expect(await login("correct password")).toBe("redirect /admin/dashboard");
     expect(await isValidSession(jar.get("admin_session"))).toBe(true);

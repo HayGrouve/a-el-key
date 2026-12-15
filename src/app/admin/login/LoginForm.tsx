@@ -17,22 +17,20 @@ import { toast } from "sonner";
 import { loginAction } from "./actions";
 import { Loader2 } from "lucide-react";
 
+const ERRORS: Record<string, string> = {
+  true: "Грешна парола. Моля, опитайте отново.",
+  limit: "Твърде много опити. Опитайте отново след 15 минути.",
+  setup: "Входът не работи в момента. Опитайте отново след малко.",
+};
+
 export function LoginForm() {
   const [isPending, startTransition] = useTransition();
   const searchParams = useSearchParams();
   const error = searchParams.get("error");
 
   useEffect(() => {
-    if (error === "true") {
-      toast.error("Грешна парола. Моля, опитайте отново.", {
-        id: "login-error",
-      });
-    } else if (error === "setup") {
-      toast.error(
-        "Входът не работи в момента, защото липсва настройка на сървъра.",
-        { id: "login-error" },
-      );
-    }
+    const message = error && ERRORS[error];
+    if (message) toast.error(message, { id: "login-error" });
   }, [error]);
 
   return (

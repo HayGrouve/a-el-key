@@ -25,6 +25,8 @@ const PUBLIC_READS = [
 ];
 const PUBLIC_GUARDED = [
   "ai:generateProductInfo",
+  "loginAttempts:claim",
+  "loginAttempts:reset",
   "products:create",
   "products:generateUploadUrl",
   "products:remove",
