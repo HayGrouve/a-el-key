@@ -1,19 +1,10 @@
 import { v, ConvexError } from "convex/values";
 import { action } from "./_generated/server";
-import { api } from "./_generated/api";
+import { internal } from "./_generated/api";
+import { DAILY_AI_LIMIT, FURNITURE_CATEGORIES } from "../src/lib/constants";
+import { secretMatches } from "./lib/adminSecret";
 
-const VALID_CATEGORIES = [
-  "Кухни",
-  "Спални",
-  "Всекидневни",
-  "Детски стаи",
-  "Антрета",
-  "Гардероби",
-  "Тоалетки",
-  "Масив",
-  "Офиси",
-  "Други",
-];
+const VALID_CATEGORIES: readonly string[] = FURNITURE_CATEGORIES;
 
 /**
  * Generates product name, description, and category using Google Gemini AI.
@@ -26,17 +17,8 @@ export const generateProductInfo = action({
   },
   handler: async (ctx, args) => {
     // 1. Auth Check using shared secret
-    const serverToken = process.env.AI_SECRET_TOKEN;
-    if (!serverToken || args.adminToken !== serverToken) {
+    if (!secretMatches(args.adminToken, process.env.AI_SECRET_TOKEN)) {
       throw new ConvexError("Невалиден ключ за достъп до AI функционалността.");
-    }
-
-    // 2. Rate Limit Check
-    const usageCount = await ctx.runQuery(api.usage.getDailyUsage);
-    if (usageCount >= 50) {
-      throw new ConvexError(
-        "Дневният лимит за AI генериране е достигнат (50/ден). Моля, опитайте отново утре.",
-      );
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
@@ -76,6 +58,17 @@ export const generateProductInfo = action({
 
     const modelName = "gemini-3.5-flash";
 
+    // 2. Count the attempt before paying for it, so failed and empty answers
+    // use up the daily limit too.
+    const allowed = await ctx.runMutation(internal.usage.claimDailyUse, {
+      label: "admin-dashboard",
+    });
+    if (!allowed) {
+      throw new ConvexError(
+        `Дневният лимит за AI генериране е достигнат (${DAILY_AI_LIMIT}/ден). Моля, опитайте отново утре.`,
+      );
+    }
+
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
       {
@@ -113,9 +106,6 @@ export const generateProductInfo = action({
     if (!textResponse) {
       throw new Error("Empty response from Gemini");
     }
-
-    // 3. Record successful usage
-    await ctx.runMutation(api.usage.recordUsage, { label: "admin-dashboard" });
 
     try {
       // Robust parsing: extract JSON even if wrapped in markdown code blocks
