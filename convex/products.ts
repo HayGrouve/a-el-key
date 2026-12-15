@@ -438,13 +438,17 @@ export const remove = mutation({
     const product = await ctx.db.get(args.id);
     if (!product) return;
 
+    await ctx.db.delete(args.id);
+
+    // Photos that another product also shows stay.
+    const remaining = await ctx.db.query("products").collect();
+    const inUse = new Set(remaining.flatMap((other) => other.images));
     for (const imageId of product.images) {
+      if (inUse.has(imageId)) continue;
       // Deleting a file that is already gone throws, and would keep the
       // product in the catalogue for good.
       if (await ctx.db.system.get(imageId)) await ctx.storage.delete(imageId);
     }
-
-    await ctx.db.delete(args.id);
   },
 });
 

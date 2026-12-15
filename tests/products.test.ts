@@ -278,6 +278,24 @@ describe("with the admin secret", () => {
     expect(await t.run((ctx) => ctx.storage.getUrl(left))).toBeNull();
   });
 
+  test("a photo that another product shows stays when a product is removed", async () => {
+    const { t, storeFile } = setup();
+    const shared = await storeFile();
+    const own = await storeFile();
+    const create = (images: (typeof shared)[]) =>
+      t.mutation(api.products.create, { ...details, images, adminToken });
+    const urlOf = (id: typeof shared) => t.run((ctx) => ctx.storage.getUrl(id));
+    const first = await create([shared, own]);
+    const second = await create([shared]);
+
+    await t.mutation(api.products.remove, { id: first, adminToken });
+    expect(await urlOf(shared)).not.toBeNull();
+    expect(await urlOf(own)).toBeNull();
+
+    await t.mutation(api.products.remove, { id: second, adminToken });
+    expect(await urlOf(shared)).toBeNull();
+  });
+
   test("a deleted product cannot be changed", async () => {
     const { t, storeFile } = setup();
     const id = await t.mutation(api.products.create, {
