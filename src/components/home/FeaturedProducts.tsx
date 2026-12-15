@@ -1,6 +1,5 @@
-"use client";
-
-import { useQuery } from "convex/react";
+import { connection } from "next/server";
+import { fetchQuery } from "convex/nextjs";
 import { api } from "../../../convex/_generated/api";
 import { ProductCard } from "@/components/products/ProductCard";
 import { Button } from "@/components/ui/button";
@@ -8,27 +7,37 @@ import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MAX_FEATURED_PRODUCTS } from "@/lib/constants";
 
-export function FeaturedProducts() {
-  const products = useQuery(api.products.getFeatured);
+export function FeaturedProductsSkeleton() {
+  return (
+    <section className="container mx-auto px-4 py-24">
+      <div className="mb-12 flex items-end justify-between">
+        <div className="space-y-4">
+          <Skeleton className="h-10 w-48" />
+          <Skeleton className="h-4 w-64" />
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+        {[1, 2, 3].map((i) => (
+          <Skeleton key={i} className="aspect-video w-full rounded-xl" />
+        ))}
+      </div>
+    </section>
+  );
+}
 
-  // If loading
-  if (products === undefined) {
-    return (
-      <section className="container mx-auto px-4 py-24">
-        <div className="mb-12 flex items-end justify-between">
-          <div className="space-y-4">
-            <Skeleton className="h-10 w-48" />
-            <Skeleton className="h-4 w-64" />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="aspect-video w-full rounded-xl" />
-          ))}
-        </div>
-      </section>
-    );
+async function loadFeatured() {
+  try {
+    return await fetchQuery(api.products.getFeatured);
+  } catch (error) {
+    // The rest of the home page is still worth showing.
+    console.error("Featured products did not load", error);
+    return [];
   }
+}
+
+export async function FeaturedProducts() {
+  await connection();
+  const products = await loadFeatured();
 
   // If no featured products found
   if (products.length === 0) {
