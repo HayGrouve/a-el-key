@@ -6,6 +6,7 @@ import { ConvexClientProvider } from "@/providers/ConvexClientProvider";
 import { Toaster } from "@/components/ui/sonner";
 import ErrorBoundary from "@/components/layout/ErrorBoundary";
 import { BASE_URL } from "@/lib/constants";
+import { jsonLdHtml } from "@/lib/jsonLd";
 
 export const metadata: Metadata = {
   // ... existing metadata ...
@@ -131,7 +132,7 @@ export default function RootLayout({
       <body className="bg-white font-sans text-slate-900 antialiased">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
         />
         <ConvexClientProvider>
           <ErrorBoundary>{children}</ErrorBoundary>
