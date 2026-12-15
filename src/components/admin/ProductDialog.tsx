@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -95,8 +95,14 @@ export function ProductDialog({
 
   const images = form.watch("images");
 
+  // Counts the times the window was opened, closed or given another product,
+  // so an AI answer that arrives late is not written over something else.
+  const visit = useRef(0);
+
   // Reset form when product changes or dialog opens/closes
   useEffect(() => {
+    visit.current += 1;
+    setIsGeneratingAI(false);
     if (product) {
       form.reset({
         name: product.name,
@@ -168,6 +174,9 @@ export function ProductDialog({
       return;
     }
 
+    const askedDuring = visit.current;
+    const isLate = () => visit.current !== askedDuring;
+
     setIsGeneratingAI(true);
     try {
       const firstImage = images[0];
@@ -179,6 +188,7 @@ export function ProductDialog({
       const result = await generateProductInfoAction(
         firstImage as Id<"_storage">,
       );
+      if (isLate()) return;
       if (!result.ok) {
         toast.error(result.error);
         return;
@@ -191,9 +201,10 @@ export function ProductDialog({
       toast.success("AI детайлите са попълнени!");
     } catch (error) {
       console.error("AI Generation error:", error);
+      if (isLate()) return;
       toast.error(ACTION_FAILED);
     } finally {
-      setIsGeneratingAI(false);
+      if (!isLate()) setIsGeneratingAI(false);
     }
   };
 
