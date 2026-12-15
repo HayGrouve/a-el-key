@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ProductSidebar } from "@/components/products/ProductSidebar";
 import { ProductCard } from "@/components/products/ProductCard";
 import { ProductPagination } from "@/components/products/ProductPagination";
@@ -8,15 +8,11 @@ import { EmptyProductsState } from "@/components/products/EmptyProductsState";
 import Link from "next/link";
 import { ChevronRight, Home } from "lucide-react";
 import { useOptimistic, useTransition } from "react";
+import { catalogueAddress, type CatalogueFilters } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 
-interface Filters {
-  search: string;
-  categories: string[];
-}
-
 interface ProductCatalogueProps {
-  filters: Filters;
+  filters: CatalogueFilters;
   products: { id: string; name: string; category: string; imageUrl?: string }[];
   total: number;
   page: number;
@@ -31,26 +27,17 @@ export function ProductCatalogue({
   totalPages,
 }: ProductCatalogueProps) {
   const router = useRouter();
-  const pathname = usePathname();
   const [isLoading, startLoading] = useTransition();
 
   // Ticked boxes show at once, while the server looks up the products.
   const [{ search, categories }, setFilters] = useOptimistic(filters);
 
   // Handlers
-  const open = (next: Filters, nextPage = 1) => {
-    const params = new URLSearchParams();
-    if (next.search) params.set("q", next.search);
-    if (next.categories.length > 0) {
-      params.set("cat", next.categories.join(","));
-    }
-    if (nextPage > 1) params.set("p", String(nextPage));
-
+  const open = (next: CatalogueFilters, nextPage = 1) =>
     startLoading(() => {
       setFilters(next);
-      router.push(`${pathname}?${params.toString()}`);
+      router.push(catalogueAddress(next, nextPage));
     });
-  };
 
   const handleSearchChange = (value: string) =>
     open({ search: value, categories });
@@ -129,6 +116,9 @@ export function ProductCatalogue({
               <ProductPagination
                 currentPage={page}
                 totalPages={totalPages}
+                addressOf={(value) =>
+                  catalogueAddress({ search, categories }, value)
+                }
                 onPageChange={handlePageChange}
               />
             </>

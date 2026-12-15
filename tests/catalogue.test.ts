@@ -1,7 +1,7 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
-import { pageFromAddress } from "@/lib/pagination";
+import { catalogueAddress, pageFromAddress } from "@/lib/pagination";
 import { changedFields } from "@/lib/productChanges";
 import { pageMetadata } from "@/lib/seo";
 import { setup } from "./convex.setup";
@@ -53,6 +53,93 @@ test("every word counts, and any word will do when none has them all", async () 
     "Остров Антрацит",
   ]);
   expect(await search("кухни", ["Спални"])).toEqual(["Спалня Дъб"]);
+});
+
+describe("short and inflected words", () => {
+  async function shop() {
+    const { t } = setup();
+    const add = (name: string, category: string, description: string) =>
+      t.run((ctx) =>
+        ctx.db.insert("products", {
+          name,
+          category,
+          description,
+          images: [],
+          isFeatured: false,
+          createdAt: 1,
+        }),
+      );
+    const filler = "Скрин със стъклен плот и чекмеджета с плавно затваряне.";
+    for (let i = 0; i < 20; i++) await add(`Етажерка ${i}`, "Други", filler);
+    await add("Спалня Дъб", "Спални", "Легло с ракла за завивки.");
+    await add("ТВ шкаф", "Всекидневни", "Шкаф за телевизор.");
+    await add("Маса от масив", "Масив", "Трапезна маса.");
+    return {
+      add,
+      search: async (text: string) =>
+        (await t.query(api.products.getFiltered, { search: text })).map(
+          (p) => p.name,
+        ),
+    };
+  }
+
+  test("linking words do not match everything", async () => {
+    const { search } = await shop();
+    for (const text of ["диван с ракла", "диван и ракла", "ракла за диван"]) {
+      expect(await search(text)).toEqual(["Спалня Дъб"]);
+    }
+    expect(await search("диван")).toEqual([]);
+    expect(await search("диван с")).toEqual([]);
+  });
+
+  test("a short word counts as a whole word, or as the start of a name", async () => {
+    const { search } = await shop();
+    expect(await search("тв шкаф")).toEqual(["ТВ шкаф"]);
+    expect(await search("тв")).toEqual(["ТВ шкаф"]);
+    expect(await search("с")).toEqual(["Спалня Дъб"]);
+    expect(await search("ма")).toEqual(["Маса от масив"]);
+  });
+
+  test("a word finds its other forms, both ways", async () => {
+    const { add, search } = await shop();
+    const forms = ["Ъглови дивани", "Диванът Рила", "Диванче за антре"];
+    for (const name of forms) await add(name, "Всекидневни", "Мека мебел.");
+    expect((await search("диван")).sort()).toEqual([...forms].sort());
+    for (const text of ["дивани", "дивана", "диваните"]) {
+      expect(await search(text)).toContain("Диванът Рила");
+      expect(await search(text)).toContain("Ъглови дивани");
+    }
+    expect((await search("диван с ракла")).sort()).toEqual(
+      [...forms, "Спалня Дъб"].sort(),
+    );
+
+    for (const [one, text] of [
+      ["Библиотека със столове", "стол"],
+      ["Кухненска маса", "маси"],
+      ["Бюро Витоша", "бюрата"],
+      ["Гардероб Пирин", "гардероби"],
+      ["Шкафове за баня", "шкаф"],
+    ] as const) {
+      await add(one, "Други", "По поръчка.");
+      expect(await search(text)).toContain(one);
+    }
+    // "маса" is not "масив".
+    await add("Легло Родопи", "Масив", "Легло от масив бук.");
+    expect(await search("маса")).not.toContain("Легло Родопи");
+  });
+});
+
+test("catalogue addresses keep the filters and leave out page 1", () => {
+  const none = { search: "", categories: [] };
+  expect(catalogueAddress(none)).toBe("/products");
+  expect(catalogueAddress(none, 2)).toBe("/products?p=2");
+  const address = catalogueAddress(
+    { search: "бяла кухня", categories: ["Кухни", "Други"] },
+    3,
+  );
+  expect(
+    Object.fromEntries(new URL(address, "https://x").searchParams),
+  ).toEqual({ q: "бяла кухня", cat: "Кухни,Други", p: "3" });
 });
 
 test("the code under a product's name still finds it", async () => {
