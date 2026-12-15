@@ -1,68 +1,43 @@
 import { v, ConvexError } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type QueryCtx } from "./_generated/server";
 import { paginationOptsValidator } from "convex/server";
 import { requireAdminSecret } from "./lib/adminSecret";
 import { checkProductFields } from "./lib/productRules";
+import { searchProducts } from "./lib/productSearch";
+
+const filterArgs = {
+  categories: v.optional(v.array(v.string())),
+  search: v.optional(v.string()),
+};
+
+async function findProducts(
+  ctx: QueryCtx,
+  { categories = [], search = "" }: { categories?: string[]; search?: string },
+) {
+  const searching = search.trim() !== "";
+
+  if (!searching && categories.length === 1) {
+    return await ctx.db
+      .query("products")
+      .withIndex("by_category", (q) => q.eq("category", categories[0]!))
+      .collect();
+  }
+
+  const all = await ctx.db.query("products").order("desc").collect();
+  const inCategories =
+    categories.length > 0
+      ? all.filter((p) => categories.includes(p.category))
+      : all;
+  return searching ? searchProducts(inCategories, search) : inCategories;
+}
 
 export const get = query({
-  args: {
-    categories: v.optional(v.array(v.string())),
-    search: v.optional(v.string()),
-  },
+  args: filterArgs,
   handler: async (ctx, args) => {
-    let products;
-
-    if (args.search && args.search.trim() !== "") {
-      const searchTerm = args.search.trim().toLowerCase();
-
-      const nameResults = await ctx.db
-        .query("products")
-        .withSearchIndex("search_name_description", (q) =>
-          q.search("name", searchTerm),
-        )
-        .collect();
-
-      const allProducts = await ctx.db.query("products").collect();
-      const idResults = allProducts.filter((p) => {
-        const fullId = p._id.toString().toLowerCase();
-        return fullId.endsWith(searchTerm) || fullId.includes(searchTerm);
-      });
-
-      const combined = [...nameResults];
-      idResults.forEach((p) => {
-        if (!combined.some((c) => c._id === p._id)) {
-          combined.push(p);
-        }
-      });
-      products = combined;
-    } else if (args.categories && args.categories.length > 0) {
-      if (args.categories.length === 1) {
-        products = await ctx.db
-          .query("products")
-          .withIndex("by_category", (q) =>
-            q.eq("category", args.categories![0] as string),
-          )
-          .collect();
-      } else {
-        products = await ctx.db.query("products").order("desc").collect();
-      }
-    } else {
-      products = await ctx.db.query("products").order("desc").collect();
-    }
-
-    let filtered = products;
-    if (
-      (!args.search || args.search.trim() === "") &&
-      args.categories &&
-      args.categories.length > 1
-    ) {
-      filtered = products.filter((p) => args.categories!.includes(p.category));
-    } else if (args.search && args.categories && args.categories.length > 0) {
-      filtered = products.filter((p) => args.categories!.includes(p.category));
-    }
+    const products = await findProducts(ctx, args);
 
     return await Promise.all(
-      filtered.map(async (product) => ({
+      products.map(async (product) => ({
         ...product,
         imageUrls: await Promise.all(
           product.images.map((id) => ctx.storage.getUrl(id)),
@@ -123,58 +98,8 @@ export const getPaginated = query({
 });
 
 export const count = query({
-  args: {
-    categories: v.optional(v.array(v.string())),
-    search: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    let products;
-
-    if (args.search && args.search.trim() !== "") {
-      const searchTerm = args.search.trim().toLowerCase();
-
-      const nameResults = await ctx.db
-        .query("products")
-        .withSearchIndex("search_name_description", (q) =>
-          q.search("name", searchTerm),
-        )
-        .collect();
-
-      const allProducts = await ctx.db.query("products").collect();
-      const idResults = allProducts.filter((p) => {
-        const fullId = p._id.toString().toLowerCase();
-        return fullId.endsWith(searchTerm) || fullId.includes(searchTerm);
-      });
-
-      const combined = [...nameResults];
-      idResults.forEach((p) => {
-        if (!combined.some((c) => c._id === p._id)) {
-          combined.push(p);
-        }
-      });
-      products = combined;
-    } else if (args.categories && args.categories.length > 0) {
-      if (args.categories.length === 1) {
-        products = await ctx.db
-          .query("products")
-          .withIndex("by_category", (q) =>
-            q.eq("category", args.categories![0] as string),
-          )
-          .collect();
-      } else {
-        products = await ctx.db.query("products").collect();
-      }
-    } else {
-      products = await ctx.db.query("products").collect();
-    }
-
-    if (args.categories && args.categories.length > 0) {
-      return products.filter((p) => args.categories!.includes(p.category))
-        .length;
-    }
-
-    return products.length;
-  },
+  args: filterArgs,
+  handler: async (ctx, args) => (await findProducts(ctx, args)).length,
 });
 
 export const getStats = query({
@@ -203,64 +128,12 @@ export const getStats = query({
 });
 
 export const getFiltered = query({
-  args: {
-    categories: v.optional(v.array(v.string())),
-    search: v.optional(v.string()),
-  },
+  args: filterArgs,
   handler: async (ctx, args) => {
-    let products;
-
-    if (args.search && args.search.trim() !== "") {
-      const searchTerm = args.search.trim().toLowerCase();
-
-      const nameResults = await ctx.db
-        .query("products")
-        .withSearchIndex("search_name_description", (q) =>
-          q.search("name", searchTerm),
-        )
-        .collect();
-
-      const allProducts = await ctx.db.query("products").collect();
-      const idResults = allProducts.filter((p) => {
-        const fullId = p._id.toString().toLowerCase();
-        return fullId.endsWith(searchTerm) || fullId.includes(searchTerm);
-      });
-
-      const combined = [...nameResults];
-      idResults.forEach((p) => {
-        if (!combined.some((c) => c._id === p._id)) {
-          combined.push(p);
-        }
-      });
-      products = combined;
-    } else if (args.categories && args.categories.length > 0) {
-      if (args.categories.length === 1) {
-        products = await ctx.db
-          .query("products")
-          .withIndex("by_category", (q) =>
-            q.eq("category", args.categories![0] as string),
-          )
-          .collect();
-      } else {
-        products = await ctx.db.query("products").order("desc").collect();
-      }
-    } else {
-      products = await ctx.db.query("products").order("desc").collect();
-    }
-
-    let filtered = products;
-    if (
-      (!args.search || args.search.trim() === "") &&
-      args.categories &&
-      args.categories.length > 1
-    ) {
-      filtered = products.filter((p) => args.categories!.includes(p.category));
-    } else if (args.search && args.categories && args.categories.length > 0) {
-      filtered = products.filter((p) => args.categories!.includes(p.category));
-    }
+    const products = await findProducts(ctx, args);
 
     return await Promise.all(
-      filtered.map(async (product) => ({
+      products.map(async (product) => ({
         ...product,
         imageUrl:
           product.images.length > 0
@@ -292,9 +165,11 @@ export const getFeatured = query({
 });
 
 export const getById = query({
-  args: { id: v.id("products") },
+  // Any text, because it comes from the address of a page.
+  args: { id: v.string() },
   handler: async (ctx, args) => {
-    const product = await ctx.db.get(args.id);
+    const id = ctx.db.normalizeId("products", args.id);
+    const product = id && (await ctx.db.get(id));
     if (!product) return null;
 
     return {

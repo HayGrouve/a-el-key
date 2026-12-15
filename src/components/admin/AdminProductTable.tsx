@@ -136,7 +136,7 @@ export function AdminProductTable({
           <div className="relative max-w-sm flex-1">
             <Search className="text-muted-foreground absolute top-2.5 left-2.5 h-4 w-4" />
             <Input
-              placeholder="Търсене по име..."
+              placeholder="Търсене..."
               className="pl-8"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
