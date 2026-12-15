@@ -1,6 +1,8 @@
 import { v, ConvexError } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { paginationOptsValidator } from "convex/server";
+import { requireAdminSecret } from "./lib/adminSecret";
+import { checkProductFields } from "./lib/productRules";
 
 export const get = query({
   args: {
@@ -387,36 +389,27 @@ export const getImageUrls = query({
 
 export const create = mutation({
   args: {
+    adminToken: v.string(),
     name: v.string(),
     description: v.string(),
     category: v.string(),
     images: v.array(v.id("_storage")),
     isFeatured: v.boolean(),
   },
-  handler: async (ctx, args) => {
-    if (args.isFeatured) {
-      const featuredCount = await ctx.db
-        .query("products")
-        .withIndex("by_featured", (q) => q.eq("isFeatured", true))
-        .collect();
+  handler: async (ctx, { adminToken, ...product }) => {
+    requireAdminSecret(adminToken);
+    await checkProductFields(ctx, product, null);
 
-      if (featuredCount.length >= 6) {
-        throw new ConvexError(
-          "Максималният брой препоръчани продукти е 6. Моля, премахнете някой от тях, преди да добавите нов.",
-        );
-      }
-    }
-
-    const id = await ctx.db.insert("products", {
-      ...args,
+    return await ctx.db.insert("products", {
+      ...product,
       createdAt: Date.now(),
     });
-    return id;
   },
 });
 
 export const update = mutation({
   args: {
+    adminToken: v.string(),
     id: v.id("products"),
     name: v.optional(v.string()),
     description: v.optional(v.string()),
@@ -424,32 +417,24 @@ export const update = mutation({
     images: v.optional(v.array(v.id("_storage"))),
     isFeatured: v.optional(v.boolean()),
   },
-  handler: async (ctx, args) => {
-    const { id, ...fields } = args;
+  handler: async (ctx, { adminToken, id, ...fields }) => {
+    requireAdminSecret(adminToken);
 
-    if (fields.isFeatured === true) {
-      const currentProduct = await ctx.db.get(id);
-      if (currentProduct && !currentProduct.isFeatured) {
-        const featuredCount = await ctx.db
-          .query("products")
-          .withIndex("by_featured", (q) => q.eq("isFeatured", true))
-          .collect();
-
-        if (featuredCount.length >= 6) {
-          throw new ConvexError(
-            "Максималният брой препоръчани продукти е 6. Моля, премахнете някой от тях, преди да добавите нов.",
-          );
-        }
-      }
+    const saved = await ctx.db.get(id);
+    if (!saved) {
+      throw new ConvexError("Продуктът вече не съществува.");
     }
+    await checkProductFields(ctx, fields, saved);
 
     await ctx.db.patch(id, fields);
   },
 });
 
 export const remove = mutation({
-  args: { id: v.id("products") },
+  args: { adminToken: v.string(), id: v.id("products") },
   handler: async (ctx, args) => {
+    requireAdminSecret(args.adminToken);
+
     const product = await ctx.db.get(args.id);
     if (!product) return;
 
@@ -462,8 +447,9 @@ export const remove = mutation({
 });
 
 export const generateUploadUrl = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { adminToken: v.string() },
+  handler: async (ctx, args) => {
+    requireAdminSecret(args.adminToken);
     return await ctx.storage.generateUploadUrl();
   },
 });

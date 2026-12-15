@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import {
   Table,
@@ -42,13 +42,20 @@ import {
 import Image from "next/image";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { ConvexError } from "convex/values";
 import { ProductDialog } from "./ProductDialog";
-import { FURNITURE_CATEGORIES, MAX_FEATURED_PRODUCTS } from "@/lib/constants";
+import {
+  ACTION_FAILED,
+  FURNITURE_CATEGORIES,
+  MAX_FEATURED_PRODUCTS,
+} from "@/lib/constants";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Doc } from "../../../convex/_generated/dataModel";
 import Link from "next/link";
+import {
+  removeProductAction,
+  updateProductAction,
+} from "@/app/admin/dashboard/actions";
 
 interface AdminProductTableProps {
   editingProduct: Doc<"products"> | null;
@@ -73,8 +80,6 @@ export function AdminProductTable({
     categories: selectedCategory === "all" ? undefined : [selectedCategory],
   });
 
-  const updateProduct = useMutation(api.products.update);
-  const deleteProduct = useMutation(api.products.remove);
   const stats = useQuery(api.products.getStats);
 
   const handleToggleFeatured = async (product: Doc<"products">) => {
@@ -90,10 +95,13 @@ export function AdminProductTable({
     }
 
     try {
-      await updateProduct({
-        id: product._id,
+      const result = await updateProductAction(product._id, {
         isFeatured: !product.isFeatured,
       });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success(
         product.isFeatured
           ? "Продуктът вече не е препоръчан."
@@ -101,34 +109,23 @@ export function AdminProductTable({
       );
     } catch (error) {
       console.error(error);
-      let errorMessage = "Възникна грешка при промяна на статуса.";
-
-      if (
-        error instanceof ConvexError ||
-        (error &&
-          typeof error === "object" &&
-          "data" in error &&
-          typeof error.data === "string")
-      ) {
-        errorMessage = (error as { data: string }).data;
-      } else if (error instanceof Error) {
-        // Fallback for non-Convex errors, but we want to avoid the full string if possible
-        errorMessage = error.message;
-      }
-
-      toast.error(errorMessage);
+      toast.error(ACTION_FAILED);
     }
   };
 
   const handleDelete = async () => {
     if (!productToDelete) return;
     try {
-      await deleteProduct({ id: productToDelete._id });
+      const result = await removeProductAction(productToDelete._id);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("Продуктът беше изтрит успешно.");
       setProductToDelete(null);
     } catch (error) {
       console.error(error);
-      toast.error("Възникна грешка при изтриването.");
+      toast.error(ACTION_FAILED);
     }
   };
 

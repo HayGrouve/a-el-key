@@ -3,7 +3,7 @@
 import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
 import imageCompression from "browser-image-compression";
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +17,8 @@ import {
 import { toast } from "sonner";
 import Image from "next/image";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { createUploadUrlAction } from "@/app/admin/dashboard/actions";
+import { MAX_PRODUCT_PHOTOS, PHOTO_TYPES } from "@/lib/constants";
 
 interface ImageUploaderProps {
   value: Id<"_storage">[];
@@ -24,13 +26,15 @@ interface ImageUploaderProps {
   maxImages?: number;
 }
 
+/** A refusal whose text is meant for the person at the screen. */
+class UploadRefused extends Error {}
+
 export function ImageUploader({
   value,
   onChange,
-  maxImages = 10,
+  maxImages = MAX_PRODUCT_PHOTOS,
 }: ImageUploaderProps) {
   const [isUploading, setIsUploading] = useState(false);
-  const generateUploadUrl = useMutation(api.products.generateUploadUrl);
 
   // Fetch URLs for current storage IDs to show thumbnails
   const imageUrls = useQuery(api.products.getImageUrls, { storageIds: value });
@@ -51,14 +55,19 @@ export function ImageUploader({
             maxSizeMB: 1,
             maxWidthOrHeight: 1920,
             useWebWorker: true,
+            // Other formats, such as a phone's HEIC, are refused on save.
+            fileType: PHOTO_TYPES.includes(file.type)
+              ? undefined
+              : "image/jpeg",
           };
           const compressedFile = await imageCompression(file, options);
 
           // 2. Get upload URL
-          const uploadUrl = await generateUploadUrl();
+          const uploadUrl = await createUploadUrlAction();
+          if (!uploadUrl.ok) throw new UploadRefused(uploadUrl.error);
 
           // 3. Upload to Convex
-          const result = await fetch(uploadUrl, {
+          const result = await fetch(uploadUrl.data, {
             method: "POST",
             headers: { "Content-Type": compressedFile.type },
             body: compressedFile,
@@ -76,12 +85,16 @@ export function ImageUploader({
         toast.success("Снимките са качени успешно.");
       } catch (error) {
         console.error("Upload error:", error);
-        toast.error("Възникна грешка при качването на снимките.");
+        toast.error(
+          error instanceof UploadRefused
+            ? error.message
+            : "Възникна грешка при качването на снимките.",
+        );
       } finally {
         setIsUploading(false);
       }
     },
-    [value, onChange, maxImages, generateUploadUrl],
+    [value, onChange, maxImages],
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -120,18 +133,14 @@ export function ImageUploader({
     <div className="space-y-4">
       <div
         {...getRootProps()}
-        className={`
-          border-muted-foreground/25 border-2 border-dashed rounded-lg p-8 transition-colors text-center cursor-pointer
-          ${isDragActive ? "border-primary bg-primary/5" : "hover:border-primary/50"}
-          ${isUploading || value.length >= maxImages ? "opacity-50 cursor-not-allowed" : ""}
-        `}
+        className={`border-muted-foreground/25 cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition-colors ${isDragActive ? "border-primary bg-primary/5" : "hover:border-primary/50"} ${isUploading || value.length >= maxImages ? "cursor-not-allowed opacity-50" : ""} `}
       >
         <input {...getInputProps()} />
         <div className="flex flex-col items-center gap-2">
           {isUploading ? (
-            <Loader2 className="h-10 w-10 animate-spin text-muted-foreground" />
+            <Loader2 className="text-muted-foreground h-10 w-10 animate-spin" />
           ) : (
-            <Upload className="h-10 w-10 text-muted-foreground" />
+            <Upload className="text-muted-foreground h-10 w-10" />
           )}
           <div className="space-y-1">
             <p className="text-sm font-medium">
@@ -139,7 +148,7 @@ export function ImageUploader({
                 ? "Пуснете снимките тук"
                 : "Кликнете или плъзнете снимки тук"}
             </p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-muted-foreground text-xs">
               JPG, PNG или WebP (макс. {maxImages} снимки)
             </p>
           </div>
@@ -166,7 +175,7 @@ export function ImageUploader({
                 </div>
               )}
 
-              <div className="bg-black/40 absolute inset-0 flex items-center justify-center gap-2 opacity-0 transition-opacity group-hover:opacity-100">
+              <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
                 <Button
                   type="button"
                   variant="secondary"
@@ -208,7 +217,7 @@ export function ImageUploader({
               </div>
 
               {index === 0 && (
-                <div className="bg-primary text-primary-foreground absolute left-1 top-1 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase">
+                <div className="bg-primary text-primary-foreground absolute top-1 left-1 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase">
                   Основна
                 </div>
               )}
@@ -219,4 +228,3 @@ export function ImageUploader({
     </div>
   );
 }
-

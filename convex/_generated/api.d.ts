@@ -9,6 +9,8 @@
  */
 
 import type * as ai from "../ai.js";
+import type * as lib_adminSecret from "../lib/adminSecret.js";
+import type * as lib_productRules from "../lib/productRules.js";
 import type * as products from "../products.js";
 import type * as usage from "../usage.js";
 
@@ -20,6 +22,8 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   ai: typeof ai;
+  "lib/adminSecret": typeof lib_adminSecret;
+  "lib/productRules": typeof lib_productRules;
   products: typeof products;
   usage: typeof usage;
 }>;

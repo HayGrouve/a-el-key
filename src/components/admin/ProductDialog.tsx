@@ -32,18 +32,36 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { FURNITURE_CATEGORIES, MAX_FEATURED_PRODUCTS } from "@/lib/constants";
+import {
+  ACTION_FAILED,
+  FURNITURE_CATEGORIES,
+  MAX_FEATURED_PRODUCTS,
+  MIN_DESCRIPTION_LENGTH,
+  MIN_NAME_LENGTH,
+} from "@/lib/constants";
 import { ImageUploader } from "./ImageUploader";
 import { toast } from "sonner";
-import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import { Sparkles, Loader2 } from "lucide-react";
-import { generateProductInfoAction } from "@/app/admin/dashboard/actions";
+import {
+  createProductAction,
+  generateProductInfoAction,
+  updateProductAction,
+} from "@/app/admin/dashboard/actions";
 
 const formSchema = z.object({
-  name: z.string().min(2, "Името трябва да е поне 2 символа"),
-  description: z.string().min(10, "Описанието трябва да е поне 10 символа"),
+  name: z
+    .string()
+    .trim()
+    .min(MIN_NAME_LENGTH, `Името трябва да е поне ${MIN_NAME_LENGTH} символа`),
+  description: z
+    .string()
+    .trim()
+    .min(
+      MIN_DESCRIPTION_LENGTH,
+      `Описанието трябва да е поне ${MIN_DESCRIPTION_LENGTH} символа`,
+    ),
   category: z.string().min(1, "Моля, изберете категория"),
   images: z.array(z.string()).min(1, "Моля, качете поне една снимка"),
   isFeatured: z.boolean(),
@@ -62,8 +80,6 @@ export function ProductDialog({
 }: ProductDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
-  const createProduct = useMutation(api.products.create);
-  const updateProduct = useMutation(api.products.update);
   const stats = useQuery(api.products.getStats);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -117,39 +133,30 @@ export function ProductDialog({
 
     setIsSubmitting(true);
     try {
-      if (product) {
-        await updateProduct({
-          id: product._id,
-          ...values,
-          images: values.images as Id<"_storage">[],
-        });
-        toast.success("Продуктът беше обновен успешно.");
-      } else {
-        await createProduct({
-          ...values,
-          images: values.images as Id<"_storage">[],
-        });
-        toast.success("Продуктът беше създаден успешно.");
+      const fields = {
+        ...values,
+        images: values.images as Id<"_storage">[],
+      };
+      const result = product
+        ? await updateProductAction(product._id, fields)
+        : await createProductAction(fields);
+
+      // The form stays open with its text, so nothing typed is lost.
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
       }
+
+      toast.success(
+        product
+          ? "Продуктът беше обновен успешно."
+          : "Продуктът беше създаден успешно.",
+      );
       onOpenChange(false);
       form.reset();
     } catch (error) {
       console.error("Submit error:", error);
-      let errorMessage = "Възникна грешка при запазването.";
-
-      if (
-        error instanceof ConvexError ||
-        (error &&
-          typeof error === "object" &&
-          "data" in error &&
-          typeof error.data === "string")
-      ) {
-        errorMessage = (error as { data: string }).data;
-      } else if (error instanceof Error) {
-        errorMessage = error.message;
-      }
-
-      toast.error(errorMessage);
+      toast.error(ACTION_FAILED);
     } finally {
       setIsSubmitting(false);
     }
@@ -169,20 +176,22 @@ export function ProductDialog({
         return;
       }
 
-      const result = await generateProductInfoAction(firstImage);
-
-      if (result) {
-        form.setValue("name", result.name);
-        form.setValue("description", result.description);
-        form.setValue("category", result.category);
+      const result = await generateProductInfoAction(
+        firstImage as Id<"_storage">,
+      );
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
       }
+
+      form.setValue("name", result.data.name);
+      form.setValue("description", result.data.description);
+      form.setValue("category", result.data.category);
 
       toast.success("AI детайлите са попълнени!");
     } catch (error) {
       console.error("AI Generation error:", error);
-      toast.error(
-        "Неуспешно генериране с AI. Проверете връзката или API ключа.",
-      );
+      toast.error(ACTION_FAILED);
     } finally {
       setIsGeneratingAI(false);
     }
