@@ -4,14 +4,19 @@ import { redirect } from "next/navigation";
 import { checkPassword, setSession } from "@/lib/auth";
 
 export async function loginAction(formData: FormData) {
-  const password = formData.get("password") as string;
-  const isValid = await checkPassword(password);
+  if (!process.env.ADMIN_PASSWORD) {
+    console.error("ADMIN_PASSWORD is not set: nobody can sign in");
+    redirect("/admin/login?error=setup");
+  }
 
-  if (isValid) {
-    await setSession();
-    redirect("/admin/dashboard");
-  } else {
+  if (!checkPassword(formData.get("password"))) {
     redirect("/admin/login?error=true");
   }
-}
 
+  if (!(await setSession())) {
+    console.error("SESSION_SECRET is missing or too short: nobody can sign in");
+    redirect("/admin/login?error=setup");
+  }
+
+  redirect("/admin/dashboard");
+}

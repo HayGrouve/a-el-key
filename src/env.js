@@ -8,6 +8,12 @@ export const env = createEnv({
    */
   server: {
     NODE_ENV: z.enum(["development", "test", "production"]),
+    // Optional, so the public site builds without them. While one is missing,
+    // the part of the admin that needs it refuses everyone.
+    ADMIN_PASSWORD: z.string().optional(),
+    SESSION_SECRET: z.string().optional(),
+    ADMIN_API_SECRET: z.string().optional(),
+    AI_SECRET_TOKEN: z.string().optional(),
   },
 
   /**
@@ -25,6 +31,10 @@ export const env = createEnv({
    */
   runtimeEnv: {
     NODE_ENV: process.env.NODE_ENV,
+    ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
+    SESSION_SECRET: process.env.SESSION_SECRET,
+    ADMIN_API_SECRET: process.env.ADMIN_API_SECRET,
+    AI_SECRET_TOKEN: process.env.AI_SECRET_TOKEN,
     NEXT_PUBLIC_CONVEX_URL: process.env.NEXT_PUBLIC_CONVEX_URL,
   },
   /**

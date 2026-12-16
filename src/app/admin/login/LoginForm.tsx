@@ -27,6 +27,11 @@ export function LoginForm() {
       toast.error("Грешна парола. Моля, опитайте отново.", {
         id: "login-error",
       });
+    } else if (error === "setup") {
+      toast.error(
+        "Входът не работи в момента, защото липсва настройка на сървъра.",
+        { id: "login-error" },
+      );
     }
   }, [error]);
 

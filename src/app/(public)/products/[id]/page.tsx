@@ -3,6 +3,7 @@ import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
 import { ProductDetailClient } from "./ProductDetailClient";
 import { fetchQuery } from "convex/nextjs";
+import { jsonLdHtml } from "@/lib/jsonLd";
 
 interface ProductPageProps {
   params: Promise<{ id: string }>;
@@ -74,7 +75,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       {jsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
         />
       )}
       <ProductDetailClient productId={id as Id<"products">} />
