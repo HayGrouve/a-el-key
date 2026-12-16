@@ -19,6 +19,7 @@ export const SESSION_DURATION_DAYS = 7;
 export const DAILY_AI_LIMIT = 50;
 
 export const MAX_FEATURED_PRODUCTS = 6;
+export const PRODUCTS_PER_PAGE = 12;
 
 // Checked by the admin form and again by Convex before a product is saved.
 export const MIN_NAME_LENGTH = 2;

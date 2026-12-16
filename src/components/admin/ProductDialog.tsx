@@ -21,6 +21,16 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -39,6 +49,7 @@ import {
   MIN_DESCRIPTION_LENGTH,
   MIN_NAME_LENGTH,
 } from "@/lib/constants";
+import { changedFields } from "@/lib/productChanges";
 import { ImageUploader } from "./ImageUploader";
 import { toast } from "sonner";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
@@ -80,6 +91,8 @@ export function ProductDialog({
 }: ProductDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [question, setQuestion] = useState<"close" | "ai" | null>(null);
   const stats = useQuery(api.products.getStats);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -94,6 +107,7 @@ export function ProductDialog({
   });
 
   const images = form.watch("images");
+  const { isDirty } = form.formState;
 
   // Counts the times the window was opened, closed or given another product,
   // so an AI answer that arrives late is not written over something else.
@@ -122,6 +136,19 @@ export function ProductDialog({
     }
   }, [product, open, form]);
 
+  const close = () => {
+    setIsUploading(false);
+    onOpenChange(false);
+  };
+
+  // Every way out of the window comes here, except a successful save.
+  const handleOpenChange = (next: boolean) => {
+    if (next) return onOpenChange(true);
+    if (isSubmitting) return;
+    if (isDirty || isUploading || isGeneratingAI) return setQuestion("close");
+    close();
+  };
+
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     // Client-side check for featured limit
     if (values.isFeatured) {
@@ -144,7 +171,7 @@ export function ProductDialog({
         images: values.images as Id<"_storage">[],
       };
       const result = product
-        ? await updateProductAction(product._id, fields)
+        ? await updateProductAction(product._id, changedFields(product, fields))
         : await createProductAction(fields);
 
       // The form stays open with its text, so nothing typed is lost.
@@ -158,7 +185,7 @@ export function ProductDialog({
           ? "Продуктът беше обновен успешно."
           : "Продуктът беше създаден успешно.",
       );
-      onOpenChange(false);
+      close();
       form.reset();
     } catch (error) {
       console.error("Submit error:", error);
@@ -166,6 +193,12 @@ export function ProductDialog({
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const askAI = () => {
+    const { name, description, category } = form.getValues();
+    if (name.trim() || description.trim() || category) setQuestion("ai");
+    else void handleGenerateAI();
   };
 
   const handleGenerateAI = async () => {
@@ -194,9 +227,10 @@ export function ProductDialog({
         return;
       }
 
-      form.setValue("name", result.data.name);
-      form.setValue("description", result.data.description);
-      form.setValue("category", result.data.category);
+      const filledIn = { shouldDirty: true };
+      form.setValue("name", result.data.name, filledIn);
+      form.setValue("description", result.data.description, filledIn);
+      form.setValue("category", result.data.category, filledIn);
 
       toast.success("AI детайлите са попълнени!");
     } catch (error) {
@@ -209,163 +243,204 @@ export function ProductDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
-        <DialogHeader>
-          <DialogTitle>
-            {product ? "Редактиране на продукт" : "Добавяне на нов продукт"}
-          </DialogTitle>
-          <DialogDescription>
-            Попълнете информацията за продукта по-долу.
-          </DialogDescription>
-        </DialogHeader>
+    <>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
+          <DialogHeader>
+            <DialogTitle>
+              {product ? "Редактиране на продукт" : "Добавяне на нов продукт"}
+            </DialogTitle>
+            <DialogDescription>
+              Попълнете информацията за продукта по-долу.
+            </DialogDescription>
+          </DialogHeader>
 
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <div className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Име на продукта</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="напр. Модерна кухня Антрацит"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="category"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Категория</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <div className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Име на продукта</FormLabel>
                         <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Изберете категория" />
-                          </SelectTrigger>
+                          <Input
+                            placeholder="напр. Модерна кухня Антрацит"
+                            {...field}
+                          />
                         </FormControl>
-                        <SelectContent>
-                          {FURNITURE_CATEGORIES.map((category) => (
-                            <SelectItem key={category} value={category}>
-                              {category}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Описание</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Детайлно описание на продукта..."
-                          className="min-h-[120px]"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                  <FormField
+                    control={form.control}
+                    name="category"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Категория</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Изберете категория" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {FURNITURE_CATEGORIES.map((category) => (
+                              <SelectItem key={category} value={category}>
+                                {category}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                <FormField
-                  control={form.control}
-                  name="isFeatured"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                      <div className="space-y-0.5">
-                        <FormLabel className="text-base">
-                          Препоръчан продукт
-                        </FormLabel>
-                        <div className="text-muted-foreground text-sm">
-                          Ще се показва на началната страница.
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Описание</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Детайлно описание на продукта..."
+                            className="min-h-[120px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="isFeatured"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">
+                            Препоръчан продукт
+                          </FormLabel>
+                          <div className="text-muted-foreground text-sm">
+                            Ще се показва на началната страница.
+                          </div>
                         </div>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="images"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Снимки</FormLabel>
+                        <FormControl>
+                          <ImageUploader
+                            value={field.value as Id<"_storage">[]}
+                            onChange={field.onChange}
+                            isUploading={isUploading}
+                            onUploadingChange={setIsUploading}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="bg-brand-blue/5 hover:bg-brand-blue/10 text-brand-blue border-brand-blue/30 h-12 w-full border-2 border-dashed font-bold"
+                    disabled={isGeneratingAI || !images || images.length === 0}
+                    onClick={askAI}
+                  >
+                    {isGeneratingAI ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Генериране...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="mr-2 h-4 w-4" />✨ Генерирай с AI
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
 
-              <div className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="images"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Снимки</FormLabel>
-                      <FormControl>
-                        <ImageUploader
-                          value={field.value as Id<"_storage">[]}
-                          onChange={field.onChange}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
+              <DialogFooter>
                 <Button
                   type="button"
-                  variant="secondary"
-                  className="bg-brand-blue/5 hover:bg-brand-blue/10 text-brand-blue border-brand-blue/30 h-12 w-full border-2 border-dashed font-bold"
-                  disabled={isGeneratingAI || !images || images.length === 0}
-                  onClick={handleGenerateAI}
+                  variant="outline"
+                  onClick={() => handleOpenChange(false)}
+                  disabled={isSubmitting}
                 >
-                  {isGeneratingAI ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Генериране...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="mr-2 h-4 w-4" />✨ Генерирай с AI
-                    </>
-                  )}
+                  Отказ
                 </Button>
-              </div>
-            </div>
+                <Button type="submit" disabled={isSubmitting || isUploading}>
+                  {isSubmitting
+                    ? "Запазване..."
+                    : isUploading
+                      ? "Качване на снимки..."
+                      : "Запази"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
 
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-                disabled={isSubmitting}
-              >
-                Отказ
-              </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Запазване..." : "Запази"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+      <AlertDialog
+        open={question !== null}
+        onOpenChange={(next) => !next && setQuestion(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {question === "ai"
+                ? "Да заменим ли попълненото?"
+                : "Да затворим ли без запазване?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {question === "ai"
+                ? "Името, описанието и категорията ще бъдат заменени с текст от AI."
+                : "Промените по този продукт ще бъдат загубени."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              {question === "ai" ? "Отказ" : "Продължи редакцията"}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (question === "ai") void handleGenerateAI();
+                else close();
+              }}
+            >
+              {question === "ai" ? "Замени" : "Затвори без запазване"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

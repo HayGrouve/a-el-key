@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useDropzone } from "react-dropzone";
 import imageCompression from "browser-image-compression";
 import { useQuery } from "convex/react";
@@ -23,6 +23,8 @@ import { MAX_PRODUCT_PHOTOS, PHOTO_TYPES } from "@/lib/constants";
 interface ImageUploaderProps {
   value: Id<"_storage">[];
   onChange: (value: Id<"_storage">[]) => void;
+  isUploading: boolean;
+  onUploadingChange: (isUploading: boolean) => void;
   maxImages?: number;
 }
 
@@ -32,16 +34,26 @@ class UploadRefused extends Error {}
 export function ImageUploader({
   value,
   onChange,
+  isUploading,
+  onUploadingChange,
   maxImages = MAX_PRODUCT_PHOTOS,
 }: ImageUploaderProps) {
-  const [isUploading, setIsUploading] = useState(false);
-
   // Photos can be removed or moved while others upload, so new ones are added
   // to the list as it is when they arrive.
   const latest = useRef(value);
   useEffect(() => {
     latest.current = value;
   }, [value]);
+
+  // A closed window may have been opened again for another product, so photos
+  // that arrive late must not be added to it.
+  const isShown = useRef(true);
+  useEffect(() => {
+    isShown.current = true;
+    return () => {
+      isShown.current = false;
+    };
+  }, []);
 
   // Fetch URLs for current storage IDs to show thumbnails
   const imageUrls = useQuery(api.products.getImageUrls, { storageIds: value });
@@ -53,7 +65,7 @@ export function ImageUploader({
         return;
       }
 
-      setIsUploading(true);
+      onUploadingChange(true);
 
       try {
         const uploadPromises = acceptedFiles.map(async (file) => {
@@ -88,6 +100,7 @@ export function ImageUploader({
         });
 
         const newStorageIds = await Promise.all(uploadPromises);
+        if (!isShown.current) return;
         onChange([...latest.current, ...newStorageIds]);
         toast.success("Снимките са качени успешно.");
       } catch (error) {
@@ -98,10 +111,10 @@ export function ImageUploader({
             : "Възникна грешка при качването на снимките.",
         );
       } finally {
-        setIsUploading(false);
+        if (isShown.current) onUploadingChange(false);
       }
     },
-    [value, onChange, maxImages],
+    [value, onChange, onUploadingChange, maxImages],
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -182,12 +195,15 @@ export function ImageUploader({
                 </div>
               )}
 
-              <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+              {/* Touch screens have no hover, so there the buttons always
+                  show, at the bottom and without darkening the photo. */}
+              <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/40 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 any-pointer-coarse:items-end any-pointer-coarse:gap-3 any-pointer-coarse:bg-transparent any-pointer-coarse:pb-3 any-pointer-coarse:opacity-100">
                 <Button
                   type="button"
                   variant="secondary"
                   size="icon"
-                  className="h-8 w-8"
+                  className="size-8 any-pointer-coarse:size-11"
+                  aria-label={`Премести снимка ${index + 1} напред`}
                   onClick={(e) => {
                     e.stopPropagation();
                     moveImage(index, "left");
@@ -200,7 +216,8 @@ export function ImageUploader({
                   type="button"
                   variant="destructive"
                   size="icon"
-                  className="h-8 w-8"
+                  className="size-8 any-pointer-coarse:size-11"
+                  aria-label={`Премахни снимка ${index + 1}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     removeImage(index);
@@ -212,7 +229,8 @@ export function ImageUploader({
                   type="button"
                   variant="secondary"
                   size="icon"
-                  className="h-8 w-8"
+                  className="size-8 any-pointer-coarse:size-11"
+                  aria-label={`Премести снимка ${index + 1} назад`}
                   onClick={(e) => {
                     e.stopPropagation();
                     moveImage(index, "right");

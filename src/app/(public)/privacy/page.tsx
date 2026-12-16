@@ -1,56 +1,95 @@
-import { type Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/privacy",
   title: "Политика за поверителност | Андрей Какрински",
-  description: "Политика за поверителност и защита на личните данни на Мебели Андрей Какрински.",
-};
+  description:
+    "Политика за поверителност и защита на личните данни на Мебели Андрей Какрински.",
+});
 
+// The text describes what the site does as of the date at the bottom. Change
+// both when a form, analytics or another outside service is added.
 export default function PrivacyPage() {
   return (
-    <div className="container mx-auto px-4 py-16 max-w-4xl">
-      <h1 className="text-4xl font-heading font-bold text-brand-blue mb-8">
+    <div className="container mx-auto max-w-4xl px-4 py-16">
+      <h1 className="font-heading text-brand-blue mb-8 text-4xl font-bold">
         Политика за поверителност
       </h1>
-      <div className="prose prose-slate max-w-none space-y-6 text-muted-foreground">
+      <div className="prose prose-slate text-muted-foreground max-w-none space-y-6">
         <p>
-          Вашата поверителност е важна за нас. Тази политика обяснява как събираме, използваме и защитаваме Вашата лична информация.
-        </p>
-        
-        <h2 className="text-2xl font-bold text-foreground mt-8 mb-4">1. Събиране на информация</h2>
-        <p>
-          Ние събираме информация само когато се свързвате с нас чрез предоставените форми за контакт, имейл или телефон. Тази информация може да включва Вашето име, телефонен номер и имейл адрес.
+          Вашата поверителност е важна за нас. Тази политика обяснява как
+          събираме, използваме и защитаваме Вашата лична информация.
         </p>
 
-        <h2 className="text-2xl font-bold text-foreground mt-8 mb-4">2. Използване на информацията</h2>
+        <h2 className="text-foreground mt-8 mb-4 text-2xl font-bold">
+          1. Събиране на информация
+        </h2>
         <p>
-          Информацията, която събираме, се използва единствено за:
+          Сайтът няма форма за контакт и не изисква регистрация. Получаваме Ваша
+          лична информация само когато Вие се свържете с нас по телефон, имейл
+          или Viber. Това са телефонният номер или имейл адресът Ви, името Ви,
+          ако ни го кажете, и съдържанието на съобщението Ви.
         </p>
-        <ul className="list-disc pl-6 space-y-2">
+        <p>
+          Бутоните за Viber отварят приложението на Вашето устройство. Viber и
+          доставчиците на имейл и телефонни услуги обработват съобщенията и
+          разговорите по свои собствени правила за поверителност.
+        </p>
+
+        <h2 className="text-foreground mt-8 mb-4 text-2xl font-bold">
+          2. Използване на информацията
+        </h2>
+        <p>Информацията, която събираме, се използва единствено за:</p>
+        <ul className="list-disc space-y-2 pl-6">
           <li>Обработка на Вашите запитвания и изготвяне на оферти;</li>
           <li>Комуникация с Вас относно Вашите проекти;</li>
           <li>Подобряване на нашите услуги.</li>
         </ul>
 
-        <h2 className="text-2xl font-bold text-foreground mt-8 mb-4">3. Защита на данните</h2>
+        <h2 className="text-foreground mt-8 mb-4 text-2xl font-bold">
+          3. Споделяне с други
+        </h2>
+        <p>Не продаваме и не търгуваме с Вашата лична информация.</p>
         <p>
-          Ние прилагаме различни мерки за безопасност, за да поддържаме сигурността на Вашата лична информация. Не продаваме, не търгуваме и не прехвърляме Вашата лична информация на външни лица.
+          Сайтът се намира на сървърите на Vercel, а една от снимките на
+          страницата „За нас“ се зарежда от Unsplash. Когато отваряте
+          страниците, тези доставчици получават технически данни, като IP адрес
+          и вид на браузъра, за да ги покажат на Вашето устройство.
         </p>
 
-        <h2 className="text-2xl font-bold text-foreground mt-8 mb-4">4. Бисквитки (Cookies)</h2>
+        <h2 className="text-foreground mt-8 mb-4 text-2xl font-bold">
+          4. Бисквитки (Cookies)
+        </h2>
         <p>
-          Нашият уебсайт може да използва „бисквитки“, за да подобри потребителското изживяване. Можете да изберете да настроите уеб браузъра си да отказва бисквитките.
+          Сайтът не записва „бисквитки“ на посетителите и не използва
+          инструменти за проследяване или реклама. Единствената „бисквитка“ е за
+          входа на администратора на сайта.
         </p>
 
-        <h2 className="text-2xl font-bold text-foreground mt-8 mb-4">5. Вашите права</h2>
+        <h2 className="text-foreground mt-8 mb-4 text-2xl font-bold">
+          5. Вашите права
+        </h2>
         <p>
-          Имате право по всяко време да поискате информация за личните данни, които съхраняваме за Вас, както и да поискате тяхното коригиране или изтриване.
+          Имате право по всяко време да поискате информация за личните данни,
+          които съхраняваме за Вас, както и да поискате тяхното коригиране или
+          изтриване. Пишете ни на{" "}
+          <a
+            href="mailto:kakrinski@abv.bg"
+            className="text-brand-blue underline"
+          >
+            kakrinski@abv.bg
+          </a>{" "}
+          или се обадете на{" "}
+          <a href="tel:+359876566262" className="text-brand-blue underline">
+            +359 87 656 6262
+          </a>
+          .
         </p>
 
         <p className="mt-12 text-sm italic">
-          Последна актуализация: {new Date().toLocaleDateString('bg-BG')}
+          Последна актуализация: 15.12.2026 г.
         </p>
       </div>
     </div>
   );
 }
-

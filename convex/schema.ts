@@ -20,5 +20,9 @@ export default defineSchema({
     timestamp: v.number(),
     userEmail: v.string(),
   }).index("by_timestamp", ["timestamp"]),
+  login_attempts: defineTable({
+    key: v.string(),
+    count: v.number(),
+    windowStart: v.number(),
+  }).index("by_key", ["key"]),
 });
-
