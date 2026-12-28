@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import { api } from "../../../convex/_generated/api";
 import {
   Dialog,
@@ -46,10 +45,9 @@ import {
   ACTION_FAILED,
   FURNITURE_CATEGORIES,
   MAX_FEATURED_PRODUCTS,
-  MIN_DESCRIPTION_LENGTH,
-  MIN_NAME_LENGTH,
 } from "@/lib/constants";
 import { changedFields } from "@/lib/productChanges";
+import { productFormSchema, type ProductFormValues } from "@/lib/productForm";
 import { ImageUploader } from "./ImageUploader";
 import { toast } from "sonner";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
@@ -60,23 +58,6 @@ import {
   generateProductInfoAction,
   updateProductAction,
 } from "@/app/admin/dashboard/actions";
-
-const formSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(MIN_NAME_LENGTH, `Името трябва да е поне ${MIN_NAME_LENGTH} символа`),
-  description: z
-    .string()
-    .trim()
-    .min(
-      MIN_DESCRIPTION_LENGTH,
-      `Описанието трябва да е поне ${MIN_DESCRIPTION_LENGTH} символа`,
-    ),
-  category: z.string().min(1, "Моля, изберете категория"),
-  images: z.array(z.string()).min(1, "Моля, качете поне една снимка"),
-  isFeatured: z.boolean(),
-});
 
 interface ProductDialogProps {
   product?: Doc<"products"> | null;
@@ -95,8 +76,8 @@ export function ProductDialog({
   const [question, setQuestion] = useState<"close" | "ai" | null>(null);
   const stats = useQuery(api.products.getStats);
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<ProductFormValues>({
+    resolver: zodResolver(productFormSchema),
     defaultValues: {
       name: "",
       description: "",
@@ -149,7 +130,7 @@ export function ProductDialog({
     close();
   };
 
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+  const onSubmit = async (values: ProductFormValues) => {
     // Client-side check for featured limit
     if (values.isFeatured) {
       const isCurrentlyFeatured = product?.isFeatured ?? false;
