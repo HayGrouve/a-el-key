@@ -61,4 +61,15 @@ describe("the product window", () => {
   ])("%j", async (changes, expected) => {
     expect(await messages(changes)).toEqual(expected);
   });
+
+  // An AI answer can come without a name or a description.
+  test.each([undefined, null])(
+    "text that is %s counts as empty",
+    async (none) => {
+      expect(await messages({ name: none, description: none })).toEqual({
+        name: NAME,
+        description: DESCRIPTION,
+      });
+    },
+  );
 });
